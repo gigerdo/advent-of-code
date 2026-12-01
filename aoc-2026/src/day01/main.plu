@@ -1,0 +1,43 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	common.readLines
+	common.pwd
+	java.util.List
+	java.util.Map
+	java.lang.Long
+	java.util.stream.Collectors
+	java.math.BigInteger
+
+type Counted:
+	value: String
+	count: Long
+
+fun main[]: Null
+	.common.pwd
+	input = .readLines "./src/day01/input.txt"
+	ranked = .counts input | .byMostCommon
+
+	mostCommonProduct = ranked | .productOfTop3
+	out .println mostCommonProduct
+
+	leastCommonProduct = ranked .reversed | .productOfTop3
+	out .println leastCommonProduct
+
+fun counts[items: List<String>]: Map<String, Long>
+	return items .stream
+		| .collect (.Collectors.groupingBy (v: String -> v) (.Collectors.counting))
+
+fun byMostCommon[counts: Map<String, Long>]: List<Counted>
+	return counts .entrySet
+		| .stream
+		| .map (e -> .Counted (e .getKey) (e .getValue))
+		| .sorted (a: Counted b: Counted -> (b .count) .compareTo (a .count))
+		| .toList
+
+fun productOfTop3[rows: List<Counted>]: BigInteger
+	return rows
+		| .stream
+		| .limit 3
+		| .map (c: Counted -> .BigInteger (c .value))
+		| .reduce 1 (a: BigInteger b: BigInteger -> a .multiply b)

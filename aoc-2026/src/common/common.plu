@@ -1,0 +1,15 @@
+imports:
+	java.lang.String
+	java.nio.file.Files.readString
+	java.nio.file.Paths
+	java.util.List
+	java.lang.System.out
+
+api fun read[fileName: String]: String
+	return .Paths.get fileName (.Array<String>) | .readString
+
+api fun readLines[fileName: String]: List<String>
+	return .read fileName | .lines | .toList
+
+api fun pwd[]: Null
+	out .println (.Paths.get "" (.Array<String>) | .toAbsolutePath | .toString)

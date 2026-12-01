@@ -1,0 +1,17 @@
+plugins {
+	id "plusilang"
+}
+
+plusi {
+	sourceFolder = 'src'
+	mainModule = 'day01'
+}
+
+repositories {
+	maven {
+		name = "GitLab"
+		url = "https://gitlab.com/api/v4/projects/41383087/packages/maven"
+	}
+	mavenLocal()
+	mavenCentral()
+}
