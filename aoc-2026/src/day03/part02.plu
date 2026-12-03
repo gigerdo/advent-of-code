@@ -1,0 +1,111 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	util.readLines
+	java.util.List
+	java.util.Arrays
+	java.util.stream.IntStream
+	java.math.BigInteger
+	java.lang.Math
+	java.lang.Integer
+	java.lang.Boolean
+	common.eq
+	common.choose
+	common.and
+	common.gte
+	common.lt
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.subtract
+	dev.giger.lang.common.Primitives.add
+
+fun part02[]: Null
+	input = .readLines "./src/day03/input.txt" | .stream
+		| .map (line -> line | .split "" | .Arrays.stream | .toList)
+		| .toList
+	grid = .Grid input (input .get 0 | .size) (input .size)
+	result = .walk2 grid
+	out .print "Part 2: "
+	out .println result
+
+fun walk2[grid: Grid]: BigInteger
+	return .IntStream.range (0 .intValue) (grid .height)
+		| .boxed
+		| .flatMap (y -> .IntStream.range (0 .intValue) (grid .width) | .boxed | .map (x -> .countSquares2 (.Pos x y) grid))
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun countSquares2[start: Pos, grid: Grid]: BigInteger
+	return .choose (.isTree grid start)
+		(-> .squaresFrom start grid)
+		(-> 0)
+
+fun squaresFrom[start: Pos, grid: Grid]: BigInteger
+	return .IntStream.range (1 .intValue) (grid .width) | .boxed
+		| .map (delta -> .orientations start grid delta)
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun orientations[start: Pos, grid: Grid, delta: Integer]: BigInteger
+	return .IntStream.rangeClosed (0 .intValue) delta | .boxed
+		| .map (d -> .checkSquare start grid (.Pos d (.subtract delta d)))
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+# Skip dx=0 so (delta,0) / (0,delta) aren't double-counted
+fun checkSquare[start: Pos, grid: Grid, delta: Pos]: BigInteger
+	topRight = .Pos (.add (start .x) (delta .x)) (.add (start .y) (delta .y))
+	bottomLeft = .Pos (.subtract (start .x) (delta .y)) (.add (start .y) (delta .x))
+	bottomRight = .Pos (.subtract (topRight .x) (delta .y)) (.add (topRight .y) (delta .x))
+	isTree = (.isTree grid start)
+		| .and (.isTree grid topRight)
+		| .and (.isTree grid bottomLeft)
+		| .and (.isTree grid bottomRight)
+	return .choose isTree
+		(-> .choose (.eq (start .y) (bottomLeft .y)) (-> 0) (-> 1))
+		(-> 0)
+
+fun checkPos2[start: Pos, grid: Grid, delta: Integer]: BigInteger
+	#out .print "Start "
+	#out .print start
+	#out .print " Delta "
+	#out .println delta
+	return .choose (.isTree grid start)
+		(-> .rotate start grid delta)
+		(-> 0)
+
+fun rotate[start: Pos, grid: Grid, delta: Integer]: BigInteger
+	return .IntStream.rangeClosed (0 .intValue) delta | .boxed
+		| .map (d -> .checkPos3 start grid (.Pos d (.subtract delta d)))
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun checkPos3[start: Pos, grid: Grid, delta: Pos]: BigInteger
+	topLeft = start
+	topRight = .Pos (.add (start .x) (delta .x)) (.add (start .y) (delta .y))
+	bottomLeft = .Pos (.subtract (start .x) (delta .y)) (.add (start .y) (delta .x))
+	bottomRight = .Pos (.subtract (topRight .x) (delta .y)) (.add (topRight .y) (delta .x))
+
+	isTree = (.isTree grid topLeft)
+		| .and (.isTree grid topRight)
+		| .and (.isTree grid bottomLeft)
+		| .and (.isTree grid bottomRight)
+	return .choose isTree
+		(-> .foundTree topLeft topRight bottomLeft bottomRight)
+		(-> 0)
+
+fun isTree[grid: Grid, pos: Pos]: Boolean
+	return .choose (.inBounds pos grid)
+		(-> .eq (grid .rows | .get (pos .y) | .get (pos .x)) "#")
+		(-> Boolean.FALSE)
+
+fun inBounds[pos: Pos, grid: Grid]: Boolean
+	w = grid .width
+	h = grid .height
+	x = pos .x
+	y = pos .y
+	return (.gte x (0 .intValue)) | .and (.lt x w) | .and (.gte y (0 .intValue)) | .and (.lt y h)
+
+fun foundTree[topLeft: Pos, topRight: Pos, bottomLeft: Pos, bottomRight: Pos]: BigInteger
+	#out .print topLeft
+	#out .print topRight
+	#out .print bottomLeft
+	#out .println bottomRight
+	return .choose (.eq (topLeft .y) (bottomLeft .y))
+		(-> 0)
+		(-> 1)
