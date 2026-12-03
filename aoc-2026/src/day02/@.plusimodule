@@ -1,0 +1,4 @@
+module "day02"
+
+dependencies:
+	"common"

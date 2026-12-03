@@ -1,0 +1,50 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	common.readLines
+	common.pwd
+	java.util.List
+	java.util.Map
+	java.util.Arrays
+	java.lang.Long
+	java.util.stream.Collectors
+	java.math.BigInteger
+	java.lang.Math
+	java.lang.Integer
+
+type State:
+	current: String
+	distance: int
+
+fun waypoints[]: String
+	return "roygbvroygbv"
+
+fun main[]: Null
+	input = .readLines "./src/day02/input.txt" | .get 0 | .split "" | .Arrays.stream | .toList
+
+	result = .travel input
+	out .print "Part1: "
+	out .println result
+
+	order = "rvbgyo"
+	improvedInput = input .stream
+		| .sorted (a b -> .Integer.compare (order .indexOf a) (order .indexOf b))
+		| .toList
+	#out .println improvedInput
+	result2 = .travel improvedInput
+	out .print "Part2: "
+	out .println result2
+
+fun travel[input: List<String>]: State
+	return  input .stream
+		| .reduce (.State "r" 0) (state: State item: String -> .step state item) (a: State b: State -> a)
+
+fun step[state: State, next: String]: State
+	currentPos = .waypoints | .indexOf (state .current)
+	targetPos = .waypoints | .indexOf next (.Math.addExact currentPos 1)
+	movement = .Math.subtractExact targetPos currentPos
+	# out .print next
+	# out .print " - "
+	# out .println movement
+	return .State next (.Math.addExact (state .distance) movement)
+
