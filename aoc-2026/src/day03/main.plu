@@ -1,0 +1,62 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	util.readLines
+	java.util.List
+	java.util.Map
+	java.util.Arrays
+	java.lang.Long
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.math.BigInteger
+	java.lang.Math
+	java.lang.Integer
+	java.lang.Boolean
+	common.eq
+	common.choose
+	common.and
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.subtract
+	dev.giger.lang.common.Primitives.add
+
+type Grid:
+	rows: List<List<String>>
+	width: Integer
+	height: Integer
+
+type Pos:
+	x: Integer
+	y: Integer
+
+fun main[]: Null
+	input = .readLines "./src/day03/input.txt" | .stream
+		| .map (line -> line | .split "" | .Arrays.stream | .toList)
+		| .toList
+	grid = .Grid input (input .get 0 | .size) (input .size)
+	result = .walk grid
+	out .println result
+
+fun walk[grid: Grid]: BigInteger
+	return .IntStream.range (0 .intValue) (grid .height)
+		| .boxed
+		| .flatMap (y -> .IntStream.range (0 .intValue) (grid .width) | .boxed | .map (x -> .countSquares (.Pos x y) grid))
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun countSquares[start: Pos, grid: Grid]: BigInteger
+	end = .Math.min (.Primitives.subtract (grid .width) (start .x)) (.Primitives.subtract (grid .height) (start .y))
+	result = .IntStream.range (1 .intValue) end | .boxed
+		| .map (d -> .checkPos start grid d)
+		| .toList
+	return result | .stream | .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun checkPos[start: Pos, grid: Grid, delta: Integer]: BigInteger
+	topLeft = .Pos (.add (start .x) delta) (start .y)
+	bottomLeft = .Pos (start .x) (.add (start .y) delta)
+	bottomRight = .Pos (.add (start .x) delta) (.add (start .y) delta)
+	return .choose (.and (.isTree grid start) (.and (.isTree grid topLeft) (.and (.isTree grid bottomLeft) (.isTree grid bottomRight))))
+		(-> 1)
+		(-> 0)
+
+fun isTree[grid: Grid, pos: Pos]: Boolean
+	cell = grid .rows | .get (pos .y) | .get (pos .x)
+	return (.eq cell "#")

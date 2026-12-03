@@ -1,4 +1,4 @@
 module "day01"
 
 dependencies:
-	"common"
+	"util"

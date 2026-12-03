@@ -1,8 +1,7 @@
 imports:
 	java.lang.String
 	java.lang.System.out
-	common.readLines
-	common.pwd
+	util.readLines
 	java.util.List
 	java.util.Map
 	java.lang.Long
@@ -14,7 +13,6 @@ type Counted:
 	count: Long
 
 fun main[]: Null
-	.common.pwd
 	input = .readLines "./src/day01/input.txt"
 	ranked = .counts input | .byMostCommon
 
