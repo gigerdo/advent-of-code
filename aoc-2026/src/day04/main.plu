@@ -1,0 +1,64 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	util.readLines
+	java.util.List
+	java.util.Map
+	java.util.Arrays
+	java.lang.Long
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.math.BigInteger
+	java.lang.Math
+	java.lang.Integer
+	java.lang.Boolean
+	common.eq
+	common.choose
+	common.and
+	common.or
+	common.toBigInteger
+	common.when
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.subtract
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.remainder
+
+fun main[]: Null
+	input = .readLines "./src/day04/input.txt" | .stream | .map (x -> x | .split "" | .Arrays.stream | .toList) | .toList
+
+	result = input | .stream
+		| .map (x -> .countInstructions x)
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+	out .print "Part1: "
+	out .println result
+
+	result2 = input | .stream | .flatMap (x -> x .stream) | .toList | .countInstructions
+	out .print "Part2: "
+	out .println result2
+
+fun countInstructions[barcode: List<String>]: BigInteger
+	#out .print "BC: "
+	#out .println barcode
+	result = .IntStream.rangeClosed 1 (barcode .size) | .boxed
+		| .map (x -> barcode .stream | .limit (x .longValue) | .collect (.Collectors.toList))
+		| .filter (x -> .verifyInstruction x barcode)
+		| .findFirst
+		| .get
+	#out .println result
+	return (result .size) | .toBigInteger
+
+fun verifyInstruction[instruction: List<String>, barcode: List<String>]: Boolean
+	result = .IntStream.range 0 (barcode .size) | .boxed
+		| .allMatch (x -> .compareColor instruction barcode x)
+	#out .print "Verify "
+	#out .print instruction
+	#out .print " - "
+	#out .println result
+	return result
+
+fun compareColor[instruction: List<String>, barcode: List<String>, idx: Integer]: Boolean
+	target = barcode .get idx
+	instructionIdx = .remainder idx (instruction .size)
+	.when (.eq (instruction .get instructionIdx) "?") (-> instruction .set instructionIdx target)
+	return .eq (instruction .get instructionIdx) target | .or (.eq target "?")
+
