@@ -1,0 +1,76 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	util.read
+	java.util.List
+	java.util.Map
+	java.util.Set
+	java.util.HashSet
+	java.util.Arrays
+	java.lang.Long
+	java.util.ArrayList
+	java.util.stream.Stream
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.math.BigInteger
+	java.lang.Math
+	java.lang.Integer
+	java.lang.Boolean
+	common.eq
+	common.choose
+	common.and
+	common.or
+	common.toBigInteger
+	common.when
+	common.orWhen
+	common.lte
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.subtract
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.remainder
+	dev.giger.lang.common.Primitives.multiply
+
+mod fun part01[]: Null
+	input = .read "./src/day05/input.txt" | .replace "[" "" | .replace "]" "" | .split " " | .Arrays.stream
+		| .toList
+
+	emptyList = .List.of (.Array<String>)
+	allCombinations = .combinations input emptyList "0" | .stream
+		| .map (x -> .BigInteger x)
+		| .distinct
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+	out .print "Part1: "
+	out .println allCombinations
+
+fun combinations[buttons: List<String>, pressed: List<String>, display: String]: Set<String>
+	return buttons .stream
+		| .flatMap (b -> .pressButton b buttons pressed display | .stream)
+		| .collect (.Collectors.toSet)
+
+fun pressButton[button: String, buttons: List<String>, pressed: List<String>, display: String]: Set<String>
+	extended = .ArrayList<String> pressed
+	extended .add button
+	updatedDisplay = .applyButton button display
+	return .when (.eq (extended .size) (3 .intValue)) (-> .Set.of updatedDisplay)
+		| .orElseGet (-> .combinations buttons extended updatedDisplay)
+
+fun applyButton[button: String, display: String]: String
+	result = .when (.eq (button .substring 0 1) "*") (-> (.BigInteger display) .multiply (.BigInteger (button .substring 1)) | .toString)
+		| .orWhen (.eq (button .substring 0 1) "/") (-> (.BigInteger display) .divide (.BigInteger (button .substring 1)) | .toString)
+		| .orWhen (button .contains "->") (-> .replaceNumber display button)
+		| .orWhen (.eq button "oct") (-> .BigInteger display | .toString 8)
+		| .orWhen (.eq button "bksp") (-> .bksp display)
+		| .orElseGet (-> display .concat button | .BigInteger | .toString)
+	return result
+
+fun replaceNumber[display: String, button: String]: String
+	vals = button .split "->" | .Arrays.stream | .toList
+	a = vals .get 0
+	b = vals .get 1
+	return display .replace a b
+
+fun bksp[display: String]: String
+	len = display .length
+	return .when (.Primitives.lte len 1) (-> "0")
+		| .orElseGet (-> display .substring 0 (.subtract len 1))
