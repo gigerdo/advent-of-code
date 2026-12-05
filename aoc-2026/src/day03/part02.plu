@@ -18,7 +18,7 @@ imports:
 	dev.giger.lang.common.Primitives.subtract
 	dev.giger.lang.common.Primitives.add
 
-fun part02[]: Null
+mod fun part02[]: Null
 	input = .readLines "./src/day03/input.txt" | .stream
 		| .map (line -> line | .split "" | .Arrays.stream | .toList)
 		| .toList
@@ -89,7 +89,7 @@ fun checkPos3[start: Pos, grid: Grid, delta: Pos]: BigInteger
 		(-> .foundTree topLeft topRight bottomLeft bottomRight)
 		(-> 0)
 
-fun isTree[grid: Grid, pos: Pos]: Boolean
+mod fun isTree[grid: Grid, pos: Pos]: Boolean
 	return .choose (.inBounds pos grid)
 		(-> .eq (grid .rows | .get (pos .y) | .get (pos .x)) "#")
 		(-> Boolean.FALSE)

@@ -19,16 +19,16 @@ imports:
 	dev.giger.lang.common.Primitives.subtract
 	dev.giger.lang.common.Primitives.add
 
-type Grid:
+mod type Grid:
 	rows: List<List<String>>
 	width: Integer
 	height: Integer
 
-type Pos:
+mod type Pos:
 	x: Integer
 	y: Integer
 
-fun part01[]: Null
+mod fun part01[]: Null
 	input = .readLines "./src/day03/input.txt" | .stream
 		| .map (line -> line | .split "" | .Arrays.stream | .toList)
 		| .toList

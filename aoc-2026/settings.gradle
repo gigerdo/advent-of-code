@@ -21,4 +21,4 @@ pluginManagement {
 	}
 }
 
-rootProject.name = 'hello'
+rootProject.name = 'aoc-2026'
