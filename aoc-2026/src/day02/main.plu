@@ -3,11 +3,7 @@ imports:
 	java.lang.System.out
 	util.readLines
 	java.util.List
-	java.util.Map
 	java.util.Arrays
-	java.lang.Long
-	java.util.stream.Collectors
-	java.math.BigInteger
 	java.lang.Math
 	java.lang.Integer
 
@@ -20,11 +16,9 @@ fun waypoints[]: String
 
 fun main[]: Null
 	input = .readLines "./src/day02/input.txt" | .get 0 | .split "" | .Arrays.stream | .toList
-
 	result = .travel input
 	out .print "Part1: "
 	out .println result
-
 	order = "rvbgyo"
 	improvedInput = input .stream
 		| .sorted (a b -> .Integer.compare (order .indexOf a) (order .indexOf b))
@@ -34,8 +28,8 @@ fun main[]: Null
 	out .print "Part2: "
 	out .println result2
 
-fun travel[input: List<String>]: State
-	return  input .stream
+fun travel[input: List<java.lang.String>]: State
+	return input .stream
 		| .reduce (.State "r" 0) (state: State item: String -> .step state item) (a: State b: State -> a)
 
 fun step[state: State, next: String]: State
@@ -46,4 +40,3 @@ fun step[state: State, next: String]: State
 	# out .print " - "
 	# out .println movement
 	return .State next (.Math.addExact (state .distance) movement)
-

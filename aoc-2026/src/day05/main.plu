@@ -1,35 +1,3 @@
-imports:
-	java.lang.String
-	java.lang.System.out
-	util.read
-	java.util.List
-	java.util.Map
-	java.util.Set
-	java.util.HashSet
-	java.util.Arrays
-	java.lang.Long
-	java.util.ArrayList
-	java.util.stream.Stream
-	java.util.stream.Collectors
-	java.util.stream.IntStream
-	java.math.BigInteger
-	java.lang.Math
-	java.lang.Integer
-	java.lang.Boolean
-	common.eq
-	common.choose
-	common.and
-	common.or
-	common.toBigInteger
-	common.when
-	common.orWhen
-	common.lte
-	dev.giger.lang.common.Primitives
-	dev.giger.lang.common.Primitives.subtract
-	dev.giger.lang.common.Primitives.add
-	dev.giger.lang.common.Primitives.remainder
-	dev.giger.lang.common.Primitives.multiply
-
 fun main[]: Null
 	.part01
 	.part02

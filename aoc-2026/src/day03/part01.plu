@@ -3,24 +3,18 @@ imports:
 	java.lang.System.out
 	util.readLines
 	java.util.List
-	java.util.Map
 	java.util.Arrays
-	java.lang.Long
-	java.util.stream.Collectors
 	java.util.stream.IntStream
 	java.math.BigInteger
 	java.lang.Math
 	java.lang.Integer
-	java.lang.Boolean
-	common.eq
 	common.choose
 	common.and
 	dev.giger.lang.common.Primitives
-	dev.giger.lang.common.Primitives.subtract
 	dev.giger.lang.common.Primitives.add
 
 mod type Grid:
-	rows: List<List<String>>
+	rows: List<java.util.List<java.lang.String>>
 	width: Integer
 	height: Integer
 
@@ -54,6 +48,7 @@ fun checkPos[start: Pos, grid: Grid, delta: Integer]: BigInteger
 	topRight = .Pos (.add (start .x) delta) (start .y)
 	bottomLeft = .Pos (start .x) (.add (start .y) delta)
 	bottomRight = .Pos (.add (start .x) delta) (.add (start .y) delta)
-	return .choose (.and (.isTree grid start) (.and (.isTree grid topRight) (.and (.isTree grid bottomLeft) (.isTree grid bottomRight))))
-		(-> 1)
-		(-> 0)
+	return .choose
+		.and (.isTree grid start) (-> .and (.isTree grid topRight) (-> .and (.isTree grid bottomLeft) (-> .isTree grid bottomRight)))
+		-> 1
+		-> 0

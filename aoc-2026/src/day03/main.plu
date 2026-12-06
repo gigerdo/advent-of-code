@@ -1,7 +1,3 @@
-imports:
-	java.lang.String
-	java.lang.System.out
-
 fun main[]: Null
 	.part01
 	.part02

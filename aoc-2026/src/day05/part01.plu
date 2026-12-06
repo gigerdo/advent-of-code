@@ -3,52 +3,34 @@ imports:
 	java.lang.System.out
 	util.read
 	java.util.List
-	java.util.Map
 	java.util.Set
-	java.util.HashSet
 	java.util.Arrays
-	java.lang.Long
 	java.util.ArrayList
-	java.util.stream.Stream
 	java.util.stream.Collectors
-	java.util.stream.IntStream
 	java.math.BigInteger
-	java.lang.Math
-	java.lang.Integer
-	java.lang.Boolean
 	common.eq
-	common.choose
-	common.and
-	common.or
-	common.toBigInteger
 	common.when
 	common.orWhen
-	common.lte
 	dev.giger.lang.common.Primitives
 	dev.giger.lang.common.Primitives.subtract
-	dev.giger.lang.common.Primitives.add
-	dev.giger.lang.common.Primitives.remainder
-	dev.giger.lang.common.Primitives.multiply
 
 mod fun part01[]: Null
 	input = .read "./src/day05/input.txt" | .replace "[" "" | .replace "]" "" | .split " " | .Arrays.stream
 		| .toList
-
 	emptyList = .List.of (.Array<String>)
 	allCombinations = .combinations input emptyList "0" | .stream
 		| .map (x -> .BigInteger x)
 		| .distinct
 		| .reduce BigInteger.ZERO (a b -> a .add b)
-
 	out .print "Part1: "
 	out .println allCombinations
 
-fun combinations[buttons: List<String>, pressed: List<String>, display: String]: Set<String>
+fun combinations[buttons: List<java.lang.String>, pressed: List<java.lang.String>, display: String]: Set<java.lang.String>
 	return buttons .stream
 		| .flatMap (b -> .pressButton b buttons pressed display | .stream)
 		| .collect (.Collectors.toSet)
 
-fun pressButton[button: String, buttons: List<String>, pressed: List<String>, display: String]: Set<String>
+fun pressButton[button: String, buttons: List<java.lang.String>, pressed: List<java.lang.String>, display: String]: Set<java.lang.String>
 	extended = .ArrayList<String> pressed
 	extended .add button
 	updatedDisplay = .applyButton button display

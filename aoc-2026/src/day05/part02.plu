@@ -10,17 +10,14 @@ imports:
 	java.math.BigInteger
 	common.eq
 	common.not
-	common.toBigInteger
 	common.when
 	common.orWhen
-	common.lte
 	dev.giger.lang.common.Primitives
 	dev.giger.lang.common.Primitives.subtract
 
 mod fun part02[]: Null
 	input = .read "./src/day05/input.txt" | .replace "[" "" | .replace "]" "" | .split " " | .Arrays.stream
 		| .toList
-
 	visited = .HashSet<String>
 	visited .add "0"
 	queue = .HashSet<String>
@@ -28,17 +25,15 @@ mod fun part02[]: Null
 	result = .combinations input queue visited | .stream
 		| .map (x -> .BigInteger x)
 		| .reduce BigInteger.ZERO (a b -> a .add b)
-
 	out .print "Part2: "
 	out .println result
 
-fun combinations[buttons: List<String>, queue: Set<String>, visited: Set<String>]: Set<String>
+fun combinations[buttons: List<java.lang.String>, queue: Set<java.lang.String>, visited: Set<java.lang.String>]: Set<java.lang.String>
 	result = queue .stream
 		| .flatMap (display -> buttons .stream | .map (button -> .applyButton2 button display))
 		| .filter (display -> visited .contains display | .not)
 		| .collect (.Collectors.toSet)
 	visited .addAll result
-
 	return .when (.eq (queue .size) 0) (-> visited)
 		| .orElseGet (-> .combinations buttons result visited)
 
