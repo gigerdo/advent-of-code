@@ -22,11 +22,11 @@ fun main[]: Null
 	leastCommonProduct = ranked .reversed | .productOfTop3
 	out .println leastCommonProduct
 
-fun counts[items: List<String>]: Map<String, Long>
+fun counts[items: List<java.lang.String>]: Map<java.lang.String, java.lang.Long>
 	return items .stream
 		| .collect (.Collectors.groupingBy (v: String -> v) (.Collectors.counting))
 
-fun byMostCommon[counts: Map<String, Long>]: List<Counted>
+fun byMostCommon[counts: Map<java.lang.String, java.lang.Long>]: List<Counted>
 	return counts .entrySet
 		| .stream
 		| .map (e -> .Counted (e .getKey) (e .getValue))
