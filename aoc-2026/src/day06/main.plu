@@ -1,0 +1,107 @@
+imports:
+	java.lang.String
+	java.lang.System.out
+	util.readLines
+	java.util.List
+	java.util.Map
+	java.util.HashMap
+	java.util.Arrays
+	java.util.stream.Stream
+	java.util.stream.IntStream
+	java.lang.Integer
+	common.eq
+	common.lte
+	common.gte
+	common.ne
+	common.when
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.add
+
+type Light:
+	name: String
+	connectedTo: List<java.lang.String>
+
+type Point:
+	x: Integer
+	y: Integer
+
+fun main[]: Null
+	input = .readLines "./src/day06/input.txt" | .stream
+		| .map (x -> x | .split "-" | .Arrays.asList)
+		| .map (x -> .Light (x .get 0) (x .get 1 | .split "," | .Arrays.asList))
+		| .toList
+	neighbors = .HashMap<String, List<java.lang.String>>
+	input | .stream | .forEach (l -> .addNeighbors neighbors l)
+	corners = neighbors .entrySet | .stream | .filter (x -> .eq (x .getValue | .size) 2) | .toList
+	startCorner = corners .get 0
+	topEdge = .walkEdge neighbors (startCorner .getValue | .get 0) (startCorner .getKey) | .toList
+	leftEdge = .walkEdge neighbors (startCorner .getValue | .get 1) (startCorner .getKey) | .toList
+	result = .walkLines neighbors topEdge (leftEdge .subList 1 (leftEdge .size)) | .toList
+	#result | .forEach (x -> out .println x)
+
+	out .print "Part1: "
+	width = topEdge | .size
+	height = leftEdge | .size
+	out .println (result .get (.Primitives.divide height 2) | .get (.Primitives.divide width 2))
+
+	out .println "Part2: "
+	out .println (.findCoordinates result "1")
+	out .println (.findCoordinates result "2")
+	out .println (.findCoordinates result "3")
+	out .println (.findCoordinates result "2026")
+
+fun addNeighbors[neighbors: Map<java.lang.String, java.util.List<java.lang.String>>, light: Light]: Null
+	.addNeighbor neighbors (light .name) (light .connectedTo)
+	light .connectedTo | .stream
+		| .forEach (x -> .addNeighbor neighbors x (.List.of (light .name)))
+
+fun addNeighbor[neighbors: Map<java.lang.String, java.util.List<java.lang.String>>, key: String, value: List<java.lang.String>]: Null
+	neighbors .merge key value (old fresh -> .Stream.concat (old .stream) (fresh .stream) | .distinct | .toList)
+
+fun walkEdge[neighbors: Map<java.lang.String, java.util.List<java.lang.String>>, vertex: String, prevVertex: String]: Stream<java.lang.String>
+	next = neighbors .get vertex | .stream
+		| .filter (n -> .ne n prevVertex)
+		| .filter (n -> .lte (neighbors .get n | .size) 3)
+		| .toList
+		| .get 0
+	return .when (.eq (neighbors .get vertex | .size) 2) (-> .Stream.of (.Array<String> prevVertex vertex))
+		| .orElseGet (-> .Stream.concat (.Stream.of prevVertex) (.walkEdge neighbors next vertex))
+
+fun walkLines[neighbors: Map<java.lang.String, java.util.List<java.lang.String>>, lineAbove: List<java.lang.String>, leftEdge: List<java.lang.String>]: Stream<java.util.List<java.lang.String>>
+	start = leftEdge .get 0
+	currentLine = .walkLine neighbors lineAbove start | .toList
+	return .when (.eq (leftEdge .size) 1) (-> .Stream.of (.Array<List<java.lang.String>> lineAbove currentLine))
+		| .orElseGet (-> .Stream.concat (.Stream.of lineAbove) (.walkLines neighbors currentLine (leftEdge .subList 1 (leftEdge .size))))
+
+fun walkLine[neighbors: Map<java.lang.String, java.util.List<java.lang.String>>, lineAbove: List<java.lang.String>, current: String]: Stream<java.lang.String>
+	above = lineAbove .get 0
+	nextAbove = lineAbove .get 1
+	next = neighbors .get current | .stream
+		| .filter (x -> .ne x above)
+		| .filter (x -> neighbors .get x | .contains nextAbove)
+		| .toList
+		| .get 0
+	return .when (.eq (lineAbove .size) 2) (-> .Stream.of (.Array<String> current next))
+		| .orElseGet (-> .Stream.concat (.Stream.of current) (.walkLine neighbors (lineAbove .subList 1 (lineAbove .size)) next))
+
+fun findCoordinates[grid: List<java.util.List<java.lang.String>>, vertex: String]: Point
+	y = .IntStream.range 0 (grid .size)
+		| .filter (y -> .gte (grid .get y | .indexOf vertex) 0)
+		| .findFirst
+		| .getAsInt
+	x = grid .get y | .indexOf vertex
+	height = grid .size
+	width = grid .get 0 | .size
+	return .Point x y | .rotate90 width | .flipY height | .translate 20 26
+
+fun flipY[p: Point, height: Integer]: Point
+	return .Point (p .x) (.Primitives.subtract height (p .y) | .Primitives.subtract 1)
+
+fun flipX[p: Point, width: Integer]: Point
+	return .Point (.Primitives.subtract width (p .x) | .Primitives.subtract 1) (p .y)
+
+fun rotate90[p: Point, width: Integer]: Point
+	return .Point (p .y) (.Primitives.subtract width (p .x) | .Primitives.subtract 1)
+
+fun translate[p: Point, dx: Integer, dy: Integer]: Point
+	return .Point (.add (p .x) dx) (.add (p .y) dy)
