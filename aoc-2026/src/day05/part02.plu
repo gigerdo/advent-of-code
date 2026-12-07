@@ -1,19 +1,19 @@
 imports:
-	java.lang.String
-	java.lang.System.out
-	util.read
-	java.util.List
-	java.util.Set
-	java.util.HashSet
-	java.util.Arrays
-	java.util.stream.Collectors
-	java.math.BigInteger
 	common.eq
 	common.not
-	common.when
 	common.orWhen
+	common.when
 	dev.giger.lang.common.Primitives
 	dev.giger.lang.common.Primitives.subtract
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.Arrays
+	java.util.HashSet
+	java.util.List
+	java.util.Set
+	java.util.stream.Collectors
+	util.read
 
 mod fun part02[]: Null
 	input = .read "./src/day05/input.txt" | .replace "[" "" | .replace "]" "" | .split " " | .Arrays.stream

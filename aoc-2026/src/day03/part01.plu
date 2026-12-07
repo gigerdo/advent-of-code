@@ -1,17 +1,17 @@
 imports:
-	java.lang.String
-	java.lang.System.out
-	util.readLines
-	java.util.List
-	java.util.Arrays
-	java.util.stream.IntStream
-	java.math.BigInteger
-	java.lang.Math
-	java.lang.Integer
-	common.choose
 	common.and
+	common.choose
 	dev.giger.lang.common.Primitives
 	dev.giger.lang.common.Primitives.add
+	java.lang.Integer
+	java.lang.Math
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.Arrays
+	java.util.List
+	java.util.stream.IntStream
+	util.readLines
 
 mod type Grid:
 	rows: List<java.util.List<java.lang.String>>

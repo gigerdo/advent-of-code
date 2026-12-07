@@ -1,11 +1,11 @@
 imports:
+	java.lang.Integer
+	java.lang.Math
 	java.lang.String
 	java.lang.System.out
-	util.readLines
-	java.util.List
 	java.util.Arrays
-	java.lang.Math
-	java.lang.Integer
+	java.util.List
+	util.readLines
 
 type State:
 	current: String

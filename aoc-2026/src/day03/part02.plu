@@ -1,18 +1,18 @@
 imports:
-	java.lang.System.out
-	util.readLines
-	java.util.Arrays
-	java.util.stream.IntStream
-	java.math.BigInteger
-	java.lang.Integer
-	java.lang.Boolean
-	common.eq
-	common.choose
 	common.and
+	common.choose
+	common.eq
 	common.gte
 	common.lt
-	dev.giger.lang.common.Primitives.subtract
 	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.Arrays
+	java.util.stream.IntStream
+	util.readLines
 
 mod fun part02[]: Null
 	input = .readLines "./src/day03/input.txt" | .stream

@@ -1,12 +1,12 @@
 imports:
+	java.lang.Long
 	java.lang.String
 	java.lang.System.out
-	util.readLines
+	java.math.BigInteger
 	java.util.List
 	java.util.Map
-	java.lang.Long
 	java.util.stream.Collectors
-	java.math.BigInteger
+	util.readLines
 
 type Counted:
 	value: String

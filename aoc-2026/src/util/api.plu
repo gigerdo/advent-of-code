@@ -1,9 +1,9 @@
 imports:
 	java.lang.String
+	java.lang.System.out
 	java.nio.file.Files.readString
 	java.nio.file.Paths
 	java.util.List
-	java.lang.System.out
 
 api fun read[fileName: String]: String
 	return .Paths.get fileName (.Array<String>) | .readString
