@@ -1,0 +1,145 @@
+imports:
+	common.eq
+	common.gt
+	common.gte
+	common.lt
+	common.ne
+	common.orWhen
+	common.when
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.add
+	java.lang.IllegalArgumentException
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigDecimal
+	java.math.MathContext
+	java.util.ArrayList
+	java.util.Collections
+	java.util.List
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.util.stream.Stream
+
+mod fun part02[input: List<Line>]: Null
+	vars = input | .stream
+		| .flatMap (x -> .getVariables x)
+		| .distinct
+		| .sorted
+		| .toList
+	#out .println vars
+
+	matrix = input | .stream
+		| .map (x -> .buildEquation x vars)
+		| .collect (.Collectors.toCollection (-> .ArrayList<List<java.math.BigDecimal>>))
+	#out .println matrix
+
+	.gauss matrix
+
+	xCol = vars .indexOf "X"
+	xRow = matrix | .stream
+		| .filter (r -> .gt (r .get xCol | .abs) 0.5)
+		| .findFirst
+		| .orElseThrow
+	out .print "Part2: "
+	out .print (xRow .get (vars .size) | .toBigInteger)
+	out .print ","
+	out .println (xRow .get (vars .size | .add 1) | .toBigInteger)
+
+fun getVariables[line: Line]: Stream<java.lang.String>
+	return .when (.eq (line .kind) "at") (-> .List.of (line .id) | .stream)
+		| .orWhen (.eq (line .kind) "offset") (-> .List.of (line .id) (line .from) | .stream)
+		| .orWhen (.eq (line .kind) "between") (-> .List.of (line .id) (line .from) (line .to) | .stream)
+		| .orElseThrow (-> .IllegalArgumentException (line .toString))
+
+fun buildEquation[line: Line, vars: List<java.lang.String>]: List<java.math.BigDecimal>
+	n = .add (vars .size) 2
+	row = .ArrayList<BigDecimal> (.Collections.nCopies n BigDecimal.ZERO)
+	idIdx = vars .indexOf (line .id)
+	fromIdx = vars .indexOf (line .from)
+	toIdx = vars .indexOf (line .to)
+	rhsIdx = vars .size
+	.when (.eq (line .kind) "at") (-> .buildAt row line idIdx rhsIdx)
+		| .orWhen (.eq (line .kind) "offset") (-> .buildOffset row line idIdx fromIdx rhsIdx)
+		| .orWhen (.eq (line .kind) "between") (-> .buildBetween row line idIdx fromIdx toIdx rhsIdx)
+		| .orElseThrow (-> .IllegalArgumentException (line .toString))
+	return row
+
+# at: 1*a = C
+fun buildAt[row: ArrayList<java.math.BigDecimal>, line: Line, idIdx: Integer, rhsIdx: Integer]: List<java.math.BigDecimal>
+	row .set idIdx 1.0
+	row .set rhsIdx (line .pos | .x | .BigDecimal)
+	row .set (.add rhsIdx 1) (line .pos | .y | .BigDecimal)
+	return row
+
+# offset: a + C = b -> 1*a -1*b = -C
+fun buildOffset[row: ArrayList<java.math.BigDecimal>, line: Line, idIdx: Integer, fromIdx: Integer, rhsIdx: Integer]: List<java.math.BigDecimal>
+	row .set idIdx 1.0
+	row .set fromIdx -1.0
+	row .set rhsIdx (line .offset | .x | .BigDecimal)
+	row .set (.add rhsIdx 1) (line .offset | .y | .BigDecimal)
+	return row
+
+# between: (a + b)/2 = c -> a + b = 2*c -> 1*a + 1*b - 2*c = 0
+fun buildBetween[row: ArrayList<java.math.BigDecimal>, line: Line, idIdx: Integer, fromIdx: Integer, toIdx: Integer, rhsIdx: Integer]: List<java.math.BigDecimal>
+	row .set idIdx -2.0
+	row .set fromIdx 1.0
+	row .set toIdx 1.0
+	row .set rhsIdx 0.0
+	row .set (.add rhsIdx 1) 0.0
+	return row
+
+# Gauss-Jordan implementation
+# https://en.wikipedia.org/wiki/Gaussian_elimination
+fun gauss[matrix: List<java.util.List<java.math.BigDecimal>>]: List<java.util.List<java.math.BigDecimal>>
+	n = matrix .size
+	m = matrix .get 0 | .size | .Primitives.subtract 1
+
+	.IntStream.range 0 m
+		| .boxed
+		| .reduce (0 .intValue) (row col -> .stepColumn matrix row col) (a b -> a)
+	return matrix
+
+fun stepColumn[matrix: List<java.util.List<java.math.BigDecimal>>, row: Integer, column: Integer]: Integer
+	return .when (.gte row (matrix .size)) (-> row)
+		| .orElseGet (-> .stepActiveColumn matrix row column)
+
+fun stepActiveColumn[matrix: List<java.util.List<java.math.BigDecimal>>, row: Integer, column: Integer]: Integer
+	# Find pivot
+	pivotRowIdx = .IntStream.range row (matrix .size)
+		| .boxed
+		| .max (a b -> (matrix .get a | .get column | .abs) .compareTo (matrix .get b | .get column | .abs))
+		| .get
+	pivotValue = matrix .get pivotRowIdx | .get column
+	return .when (.lt (pivotValue .abs) 0.000001) (-> row)
+		| .orElseGet (-> .normalizeRow matrix row pivotRowIdx column)
+
+fun normalizeRow[matrix: List<java.util.List<java.math.BigDecimal>>, row: Integer, pivotRowIdx: Integer, column: Integer]: Integer
+	# Move pivot to right row
+	.Collections.swap matrix row pivotRowIdx
+
+	# Scale pivot so it is 1.0
+	pivotRow = matrix .get row
+	.scaleRow pivotRow (pivotRow .get column)
+
+	# Clear column in every other row
+	.IntStream.range 0 (matrix .size)
+		| .boxed
+		| .filter (x -> .ne x row)
+		| .filter (x -> .gte (matrix .get x | .get column | .abs) 0.000001)
+		| .map (x -> .eliminateRow pivotRow (matrix .get x) column)
+		| .toList
+	return .add row 1
+
+fun scaleRow[row: List<java.math.BigDecimal>, s: BigDecimal]: BigDecimal
+	.IntStream.range 0 (row .size)
+		| .boxed
+		| .map (x -> row .set x (row .get x | .divide s MathContext.DECIMAL128))
+		| .toList
+	return 0.0
+
+fun eliminateRow[pivotRow: List<java.math.BigDecimal>, targetRow: List<java.math.BigDecimal>, column: Integer]: Null
+	factor = targetRow .get column
+	.IntStream.range 0 (targetRow .size)
+		| .boxed
+		| .forEach (j -> targetRow .set j ((targetRow .get j) .subtract (factor .multiply (pivotRow .get j))))

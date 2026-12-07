@@ -1,0 +1,40 @@
+imports:
+	common.orWhen
+	common.when
+	java.lang.IllegalArgumentException
+	java.lang.String
+	java.math.BigInteger
+	java.util.regex.Pattern
+	util.readLines
+
+mod type Line:
+	id: String
+	kind: String
+	pos: Point
+	offset: Point
+	from: String
+	to: String
+
+mod type Point:
+	x: BigInteger
+	y: BigInteger
+
+fun main[]: Null
+	input = .readLines "./src/day07/input.txt" | .stream
+		| .map (x -> .parseLine x)
+		| .toList
+	#input .forEach (x -> out .println x)
+	.part01 input
+	.part02 input
+
+fun parseLine[line: String]: Line
+	atPattern = .Pattern.compile "(\\w+) is at (\\d+),(\\d+)"
+	offsetPattern = .Pattern.compile "(\\w+) is ([+-]?\\d+),([+-]?\\d+) from (\\w+)"
+	betweenPattern = .Pattern.compile "(\\w+) is between (\\w+) and (\\w+)"
+	matchAt = atPattern .matcher line
+	matchOffset = offsetPattern .matcher line
+	matchBetween = betweenPattern .matcher line
+	return .when (matchAt .matches) (-> .Line (matchAt .group 1) "at" (.Point (matchAt .group 2 | .BigInteger) (matchAt .group 3 | .BigInteger)) (.Point 0 0) "" "")
+		| .orWhen (matchOffset .matches) (-> .Line (matchOffset .group 1) "offset" (.Point -1 -1) (.Point (matchOffset .group 2 | .BigInteger) (matchOffset .group 3 | .BigInteger)) (matchOffset .group 4) "")
+		| .orWhen (matchBetween .matches) (-> .Line (matchBetween .group 1) "between" (.Point -1 -1) (.Point 0 0) (matchBetween .group 2) (matchBetween .group 3))
+		| .orElseThrow (-> .IllegalArgumentException line)

@@ -1,0 +1,79 @@
+imports:
+	common.and
+	common.eq
+	common.not
+	common.orWhen
+	common.when
+	java.lang.Boolean
+	java.lang.IllegalArgumentException
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayDeque
+	java.util.HashMap
+	java.util.List
+	java.util.Map
+	java.util.Optional
+	java.util.regex.Pattern
+	java.util.stream.Stream
+
+mod fun part01[input: List<Line>]: Null
+	state = .HashMap<String, Point>
+	q = .ArrayDeque<Line>
+	q .addAll input
+	out .print "Part1: "
+	.Stream.generate (-> .Optional.ofNullable (q .poll))
+		| .takeWhile (o -> o .isPresent)
+		| .map (o -> o .get)
+		| .forEach (item -> .step item q state)
+
+fun parseLine[line: String]: Line
+	atPattern = .Pattern.compile "(\\w+) is at (\\d+),(\\d+)"
+	offsetPattern = .Pattern.compile "(\\w+) is ([+-]?\\d+),([+-]?\\d+) from (\\w+)"
+	betweenPattern = .Pattern.compile "(\\w+) is between (\\w+) and (\\w+)"
+	matchAt = atPattern .matcher line
+	matchOffset = offsetPattern .matcher line
+	matchBetween = betweenPattern .matcher line
+	return .when (matchAt .matches) (-> .Line (matchAt .group 1) "at" (.Point (matchAt .group 2 | .BigInteger) (matchAt .group 3 | .BigInteger)) (.Point 0 0) "" "")
+		| .orWhen (matchOffset .matches) (-> .Line (matchOffset .group 1) "offset" (.Point -1 -1) (.Point (matchOffset .group 2 | .BigInteger) (matchOffset .group 3 | .BigInteger)) (matchOffset .group 4) "")
+		| .orWhen (matchBetween .matches) (-> .Line (matchBetween .group 1) "between" (.Point -1 -1) (.Point 0 0) (matchBetween .group 2) (matchBetween .group 3))
+		| .orElseThrow (-> .IllegalArgumentException line)
+
+fun step[item: Line, q: ArrayDeque<Line>, state: Map<java.lang.String, Point>]: Null
+	current = .Optional.ofNullable (state .get (item .id))
+	from = .Optional.ofNullable (state .get (item .from))
+	to = .Optional.ofNullable (state .get (item .to))
+	shovel = .Optional.ofNullable (state .get "SHOVEL")
+
+	.when (shovel .isPresent) (-> .done (state .get "SHOVEL") q)
+		| .orWhen (.eq (item .kind) "at") (-> .put state (item .id) (item .pos))
+		| .orWhen (.eq (item .kind) "offset" | .and (-> from .isPresent) | .and (-> current .isPresent | .not)) (-> .put state (item .id) (.addPoint (from .get) (item .offset)))
+		| .orWhen (.eq (item .kind) "offset" | .and (-> current .isPresent) | .and (-> from .isPresent | .not)) (-> .put state (item .from) (.addPoint (current .get) (.Point (item .offset | .x | .negate) (item .offset | .y | .negate))))
+		| .orWhen (.eq (item .kind) "between" | .and (-> from .isPresent) | .and (-> to .isPresent) | .and (-> current .isPresent | .not)) (-> .put state (item .id) (.between (from .get) (to .get)))
+		| .orWhen (.eq (item .kind) "between" | .and (-> from .isPresent) | .and (-> current .isPresent) | .and (-> to .isPresent | .not)) (-> .put state (item .to) (.addPoint (current .get) (.subtractPoint (current .get) (from .get))))
+		| .orWhen (.eq (item .kind) "between" | .and (-> to .isPresent) | .and (-> current .isPresent) | .and (-> from .isPresent | .not)) (-> .put state (item .from) (.subtractPoint (current .get) (.subtractPoint (to .get) (current .get))))
+		| .orElseGet (-> .offer item q)
+
+fun done[p: Point, q: ArrayDeque<Line>]: Boolean
+	q .clear
+	out .println p
+	return Boolean.TRUE
+
+fun offer[item: Line, q: ArrayDeque<Line>]: Boolean
+	#out .println item
+	return q .offer item
+
+fun put[state: Map<java.lang.String, Point>, id: String, pos: Point]: Boolean
+	state .put id pos
+	return Boolean.TRUE
+
+fun addPoint[a: Point, b: Point]: Point
+	return .Point ((a .x) .add (b .x)) ((a .y) .add (b .y))
+
+fun subtractPoint[a: Point, b: Point]: Point
+	return .Point (a .x | .subtract (b .x)) (a .y | .subtract (b .y))
+
+fun between[a: Point, b: Point]: Point
+	x = (a .x) .add (b .x) | .divide 2
+	y = (a .y) .add (b .y) | .divide 2
+	return .Point x y
