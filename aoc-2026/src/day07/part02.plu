@@ -127,16 +127,13 @@ fun normalizeRow[matrix: List<java.util.List<java.math.BigDecimal>>, row: Intege
 		| .boxed
 		| .filter (x -> .ne x row)
 		| .filter (x -> .gte (matrix .get x | .get column | .abs) 0.000001)
-		| .map (x -> .eliminateRow pivotRow (matrix .get x) column)
-		| .toList
+		| .forEach (x -> .eliminateRow pivotRow (matrix .get x) column)
 	return .add row 1
 
-fun scaleRow[row: List<java.math.BigDecimal>, s: BigDecimal]: BigDecimal
+fun scaleRow[row: List<java.math.BigDecimal>, s: BigDecimal]: Null
 	.IntStream.range 0 (row .size)
 		| .boxed
-		| .map (x -> row .set x (row .get x | .divide s MathContext.DECIMAL128))
-		| .toList
-	return 0.0
+		| .forEach (x -> row .set x (row .get x | .divide s MathContext.DECIMAL128))
 
 fun eliminateRow[pivotRow: List<java.math.BigDecimal>, targetRow: List<java.math.BigDecimal>, column: Integer]: Null
 	factor = targetRow .get column
