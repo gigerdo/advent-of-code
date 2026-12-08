@@ -1,0 +1,54 @@
+imports:
+	common.lt
+	common.toBigInteger
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.util.stream.Stream
+
+type State:
+	seed: String
+	chunk: String
+	iteration: BigInteger
+
+fun main[]: Null
+	#seed = "abcde"
+	#start = 120
+	#length = 8
+	seed = "bckpswvt"
+	#start = 1227
+	start = (.toBigInteger 100000000000000) .add 1227
+	length = 16
+
+	result = .IntStream.range 0 (length .intValue)
+		| .boxed
+		| .map (x -> .findSeed (start .add (.toBigInteger x) | .subtract 1) seed)
+		| .collect (.Collectors.joining)
+	out .println result
+
+fun findSeed[x: BigInteger, seed: String]: String
+	c = .Stream.iterate x (s -> .findN s seed)
+		| .filter (s -> .lt s (seed .length))
+		| .findFirst
+		| .get
+	result = seed .charAt (c .intValue) | .String.valueOf
+	return result
+
+fun findN[x: BigInteger, seed: String]: BigInteger
+	# Length of seed after n iterations: x = n*(n+1) / 2 + len(seed)
+	# Calculating n from a known x
+	# x = n*(n+1)/2 + len(seed)
+	# 0 = n*n + n - 2*(x - len(seed))
+	# n = (-1 + sqrt(1 + 8*(x - len(seed))) / 2
+	iteration = -1 .add (1 .add (8 .multiply (x | .subtract (seed .length | .toBigInteger))) | .sqrt) | .divide 2
+
+	# The current iteration block starts at len(seed) + (n*(n+1)/2)
+	startIdx = seed .length | .toBigInteger | .add (iteration .multiply (iteration .add 1) | .divide 2)
+	# How far the current position is offset from the start of the iteration block
+	offset = x .subtract startIdx
+
+	# The previous iteration source block ends at 2*n and due to the characters being reversed the offset is subtracted
+	result = iteration .multiply 2 | .subtract offset
+	return result
