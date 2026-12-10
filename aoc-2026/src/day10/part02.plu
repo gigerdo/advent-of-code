@@ -1,0 +1,182 @@
+imports:
+	common.and
+	common.eq
+	common.gte
+	common.lt
+	common.gt
+	common.ne
+	common.not
+	common.toBigInteger
+	common.when
+	common.orWhen
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayDeque
+	java.util.Arrays
+	java.util.ArrayList
+	java.util.HashSet
+	java.util.HashMap
+	java.util.List
+	java.util.stream.IntStream
+	java.util.stream.Stream
+	util.read
+	java.util.PriorityQueue
+	java.util.Objects
+
+type State:
+	pos: List<Point>
+	fScore: BigInteger
+	gScore: BigInteger
+
+mod fun part02[input: List<List<List<String>>>, singlePaths: List<List<List<PathStep>>>]: Null
+	paths = .IntStream.range 0 (input .size)
+		| .boxed
+		| .map (i ->
+			grid = input .get i
+			paths = singlePaths .get i
+			return .shortestPaths grid paths)
+		| .toList
+	#out .println paths
+
+	result = paths .stream
+		| .map (b ->
+			out .println (b .size)
+			return b .size | .toBigInteger | .subtract 1)
+		| .reduce 1 (a b -> a .multiply b)
+	out .print "Part2: "
+	out .println result
+
+
+fun shortestPaths[grid: List<java.util.List<java.lang.String>>, paths: List<List<PathStep>>]: List<List<Point>>
+	.printBox grid
+
+	start = paths | .stream | .map (p -> p .get 0 | .pos) | .toList
+	goal = paths | .stream | .map (p -> p .getLast | .pos) | .toList
+
+	return .pathToEnd start goal grid
+
+# https://en.wikipedia.org/wiki/A*_search_algorithm
+fun pathToEnd[start: List<Point>, goal: List<Point>, grid: List<List<String>>]: List<List<Point>>
+	openSet = .PriorityQueue<State> (a b -> (a .fScore) .compareTo (b .fScore))
+	openSet .add (.State start (.h start goal) 0)
+
+	cameFrom = .HashMap<List<Point>, State>
+
+	gScore = .HashMap<List<Point>, BigInteger>
+	gScore .put start 0
+
+	result = .Stream.generate (-> openSet .poll)
+		| .takeWhile (cur -> .not (.Objects.isNull cur))
+		| .filter (cur -> .step cur goal openSet gScore cameFrom grid)
+		| .findFirst
+		| .map (cur -> .reconstructPath cur cameFrom)
+		| .get
+	return result
+
+fun step[current: State, goal: List<Point>, openSet: PriorityQueue<State>, gScore: HashMap<List<Point>, BigInteger>, cameFrom: HashMap<List<Point>, State>, grid: List<List<String>>]: Boolean
+	#.printBoxWithRobots grid (current .pos)
+	return .when ((current .pos) .equals goal) (->
+			out .println "done"
+			return Boolean.TRUE)
+		| .orWhen (.gt (current .gScore) (gScore .getOrDefault (current .pos) 999999999999999999)) (->
+			#out .println "Skipped"
+			return Boolean.FALSE)
+		| .orElseGet (->
+			.neighbors (current .pos) grid
+				| .forEach (neighbor ->
+					gs = gScore .getOrDefault (current .pos) 999999999999999999
+					dw = .distance (current .pos) neighbor
+					tentativeGScore = gs .add 1
+					targetScore = gScore .getOrDefault neighbor 999999999999999999
+					#out .print current
+					#out .print " - "
+					#out .print tentativeGScore
+					#out .print " < "
+					#out .print targetScore
+					#out .print " - "
+					#out .println neighbor
+					.when (.lt tentativeGScore targetScore) (->
+						cameFrom .put neighbor current
+						gScore .put neighbor tentativeGScore
+						fScore = (tentativeGScore .add (.h neighbor goal))
+						openSet .add (.State neighbor fScore tentativeGScore)))
+			return Boolean.FALSE)
+
+fun isGoal[curr: List<Point>, grid: List<List<String>>]: Boolean
+	return curr .stream
+		| .allMatch (nPos -> .eq "S" (grid .get (nPos .y) | .get (nPos .x)))
+
+fun neighbors[curr: List<Point>, grid: List<List<String>>]: List<List<Point>>
+	nextPos = .List.of "U" "D" "L" "R"
+		| .stream
+		| .map (s -> curr .stream | .map (p -> .takeStep p s grid) | .toList)
+		| .toList
+
+	return nextPos
+
+fun h[pos: List<Point>, goal: List<Point>]: BigInteger
+	return .IntStream.range 0 (pos .size)
+		| .mapToObj (i -> .distance (pos .get i) (goal .get i))
+		| .max (a b -> a .compareTo b)
+		| .orElse BigInteger.ZERO
+
+fun reconstructPath[current: State, cameFrom: HashMap<List<Point>, State>]: List<List<Point>>
+	path = .ArrayList<List<Point>>
+	path .add (current .pos)
+
+	.Stream.iterate current (s -> cameFrom .get (s .pos))
+		| .skip 1
+		| .takeWhile (s -> .not (.Objects.isNull s))
+		| .forEach (s -> path .add (s .pos))
+
+	path .reversed
+	return path
+
+fun distance[a: List<Point>, b: List<Point>]: BigInteger
+	return .IntStream.range 0 (a .size)
+		| .boxed
+		| .map (i ->
+			aa = a .get i
+			bb = b .get i
+			return .distance aa bb)
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+
+fun distance[a: Point, b: Point]: BigInteger
+	dx = .subtract (b .x) (a .x) | .toBigInteger | .abs
+	dy = .subtract (b .y) (a .y) | .toBigInteger | .abs
+	return dx .add dy
+
+fun takeStep[pos: Point, step: String, grid: List<List<String>>]: Point
+	x = pos .x
+	y = pos .y
+	height = grid .size
+	width = grid .get 0 | .size
+
+	nextPos = .when (.eq step "U") (-> .Point x (.subtract y 1))
+		| .orWhen (.eq step "D") (-> .Point x (.add y 1))
+		| .orWhen (.eq step "L") (-> .Point (.subtract x 1) y)
+		| .orWhen (.eq step "R") (-> .Point (.add x 1) y)
+		| .orElseThrow
+	nx = nextPos .x
+	ny = nextPos .y
+
+	return .when (.gte nx 0 | .and (-> .gte ny 0) | .and (-> .lt nx width) | .and (-> .lt ny height) | .and (-> .ne "#" (grid .get ny | .get nx))) (-> nextPos)
+		| .orElseGet (-> pos)
+
+fun getLast[l: List<PathStep>]: PathStep
+	return l .get (.Primitives.subtract (l .size) 1)
+
+fun printBoxWithRobots[grid: List<List<String>>, robots: List<Point>]: Null
+	.IntStream.range 0 (grid .size)
+		| .forEach (i ->
+			.IntStream.range 0 (grid .get i | .size)
+				| .forEach (j ->
+					c = .when (robots .contains (.Point j i)) (-> "@") | .orElseGet (-> grid .get i | .get j | .replace "@" ".")
+					out .print c)
+			out .println "")

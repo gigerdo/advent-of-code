@@ -23,11 +23,11 @@ imports:
 	java.util.stream.Stream
 	util.read
 
-type Point:
+mod type Point:
 	x: Integer
 	y: Integer
 
-type PathStep:
+mod type PathStep:
 	pos: Point
 	direction: String
 
@@ -41,14 +41,18 @@ fun main[]: Null
 	result = paths .stream
 		| .map (b ->
 			b .stream
-				| .map (p -> p .size | .toBigInteger | .subtract 1)
+				| .map (p ->
+					out .println (p .size)
+					return p .size | .toBigInteger | .subtract 1)
 				| .reduce BigInteger.ZERO (a b -> a .add b))
 		| .reduce 1 (a b -> a .multiply b)
 	out .print "Part1: "
 	out .println result
 
+	.part02 input paths
+
 fun shortestPaths[grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
-	starts = .findS grid
+	starts = .findR grid
 
 	paths = starts | .stream | .map (s -> .pathToEnd grid s) | .toList
 
@@ -56,13 +60,13 @@ fun shortestPaths[grid: List<java.util.List<java.lang.String>>]: List<java.util.
 
 	return paths
 
-fun findS[grid: List<java.util.List<java.lang.String>>]: List<Point>
+fun findR[grid: List<java.util.List<java.lang.String>>]: List<Point>
 	return .IntStream.range 0 (grid .size)
 		| .boxed
 		| .flatMap (i ->
 			.IntStream.range 0 (grid .get i | .size)
 				| .mapToObj (j: int -> .Point j i))
-		| .filter (p -> .eq "S" (grid .get (p .y) | .get (p .x)))
+		| .filter (p -> .eq "@" (grid .get (p .y) | .get (p .x)))
 		| .toList
 
 fun pathToEnd[grid: List<java.util.List<java.lang.String>>, start: Point]: List<PathStep>
@@ -93,7 +97,7 @@ fun pathToEnd[grid: List<java.util.List<java.lang.String>>, start: Point]: List<
 #out .println n
 fun isGoal[curr: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: Boolean
 	nPos = curr .getLast | .pos
-	return .eq "@" (grid .get (nPos .y) | .get (nPos .x))
+	return .eq "S" (grid .get (nPos .y) | .get (nPos .x))
 
 fun neighbors[path: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
 	pos = path .getLast | .pos
@@ -123,7 +127,7 @@ fun validStep[step: PathStep, grid: List<java.util.List<java.lang.String>>]: Boo
 fun getLast[l: List<PathStep>]: PathStep
 	return l .get (.Primitives.subtract (l .size) 1)
 
-fun printBox[grid: List<java.util.List<java.lang.String>>]: Null
+mod fun printBox[grid: List<java.util.List<java.lang.String>>]: Null
 	grid .forEach (row ->
 		row .forEach (c -> out .print c)
 		out .println "")
