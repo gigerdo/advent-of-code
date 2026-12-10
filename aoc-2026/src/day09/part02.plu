@@ -1,0 +1,125 @@
+imports:
+	common.eq
+	common.not
+	common.or
+	common.orWhen
+	common.when
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayDeque
+	java.util.ArrayList
+	java.util.Arrays
+	java.util.HashSet
+	java.util.List
+	java.util.stream.IntStream
+	java.util.stream.Stream
+	util.readLines
+
+type Spot:
+	p: Pos
+	shapes: List<java.lang.String>
+
+mod fun part02[]: Null
+	input = .readLines "./src/day09/input.txt" | .stream
+		| .map (x -> x .split "" | .Arrays.asList)
+		| .toList
+	pts = input .stream
+		| .flatMap (row -> row .stream | .filter (x -> .eq x "#" | .not) | .map (x -> 1))
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+	.fixTracesSingle input
+	.complete input pts
+
+	printTime = .calculatePrintTime input
+	out .print "Part2: "
+	out .println printTime
+
+fun complete[grid: List<java.util.List<java.lang.String>>, pts: BigInteger]: Boolean
+	firstOpen = .IntStream.range 0 (grid .size)
+		| .boxed
+		| .flatMap (i ->
+			.IntStream.range 0 (grid .get i | .size)
+				| .filter (j -> .eq (grid .get i | .get j) ".")
+				| .mapToObj (j: int -> .Pos j i))
+		| .findFirst
+	return .when (firstOpen .isEmpty) (-> Boolean.FALSE)
+		| .orElseGet (->
+			p = firstOpen .get
+			found = .List.of "|" "-" "F" "7" "L" "J" | .stream
+				| .filter (s -> .isValidShape s p grid)
+				| .anyMatch (s ->
+					grid .get (p .y) | .set (p .x) s
+					len = .loopLength grid p
+					done = .when (.eq len pts) (-> Boolean.TRUE)
+						| .orWhen (.eq len 0) (-> .complete grid pts)
+						| .orElse Boolean.FALSE
+					.when (.not done) (-> grid .get (p .y) | .set (p .x) ".")
+					return done)
+			return found)
+
+fun fixTracesSingle[grid: List<java.util.List<java.lang.String>>]: Null
+	.Stream.iterate (.State grid Boolean.FALSE) (s -> .fixTraces s)
+		| .filter (s -> s .done)
+		| .findFirst
+		| .get
+
+fun loopLength[grid: List<java.util.List<java.lang.String>>, start: Pos]: Integer
+	visited = .HashSet<Pos>
+	open = .ArrayList<Boolean>
+	q = .ArrayDeque<Pos>
+	q .add start
+
+	.Stream.iterate 0 (i -> i .add 1)
+		| .takeWhile (i -> .not (q .isEmpty))
+		| .forEach (i ->
+			item = q .poll
+			x = item .x
+			y = item .y
+			v = grid .get y | .get x
+			.when (.eq v ".") (->
+				open .add Boolean.TRUE
+				q .clear
+				return "")
+			.when (.eq v "." | .or (-> .eq v "#") | .not) (-> visited .add item)
+			.when (.eq v "|") (->
+				a = .Pos x (.subtract y 1)
+				b = .Pos x (.add y 1)
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return "")
+			.when (.eq v "-") (->
+				a = .Pos (.subtract x 1) y
+				b = .Pos (.add x 1) y
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return "")
+			.when (.eq v "F") (->
+				a = .Pos (.add x 1) y
+				b = .Pos x (.add y 1)
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return "")
+			.when (.eq v "J") (->
+				a = .Pos x (.subtract y 1)
+				b = .Pos (.subtract x 1) y
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return "")
+			.when (.eq v "L") (->
+				a = .Pos x (.subtract y 1)
+				b = .Pos (.add x 1) y
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return "")
+			.when (.eq v "7") (->
+				a = .Pos (.subtract x 1) y
+				b = .Pos x (.add y 1)
+				.when (visited .contains a | .not) (-> q .add a)
+				.when (visited .contains b | .not) (-> q .add b)
+				return ""))
+	return .when (open .isEmpty) (-> visited .size)
+		| .orElseGet (-> 0 .intValue)

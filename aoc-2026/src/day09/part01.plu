@@ -1,0 +1,172 @@
+imports:
+	common.and
+	common.eq
+	common.gte
+	common.lt
+	common.ne
+	common.not
+	common.or
+	common.orWhen
+	common.toBigInteger
+	common.when
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayList
+	java.util.Arrays
+	java.util.List
+	java.util.stream.IntStream
+	java.util.stream.Stream
+	util.readLines
+
+mod type State:
+	mainboard: List<java.util.List<java.lang.String>>
+	done: Boolean
+
+mod type Pos:
+	x: Integer
+	y: Integer
+
+mod fun part01[]: Null
+	input = .readLines "./src/day09/input.txt" | .stream
+		| .map (x -> x .split "" | .Arrays.asList)
+		| .toList
+	result = .Stream.iterate (.State input Boolean.FALSE) (s -> .fixTraces s)
+		| .filter (s -> s .done)
+		| .findFirst
+		| .get
+	#out .println "-----"
+	#result .mainboard
+	#	| .forEach (x ->
+	#		x .forEach (y -> out .print y)
+	#		out .println "")
+	printTime = .calculatePrintTime (result .mainboard)
+	out .print "Part1: "
+	out .println printTime
+
+mod fun fixTraces[state: State]: State
+	grid = state .mainboard
+	changed = .ArrayList<Boolean>
+
+	.IntStream.range 0 (grid .size)
+		| .forEach (i: int ->
+			.IntStream.range 0 (grid .get i | .size)
+				| .filter (j -> .eq (grid .get i | .get j) ".")
+				| .forEach (j: int ->
+					.deduceShape grid (.Pos j i)
+					.when (.ne (grid .get i | .get j) ".") (-> changed .add Boolean.TRUE)))
+	return .State (state .mainboard) (changed .isEmpty)
+
+fun deduceShape[grid: List<java.util.List<java.lang.String>>, p: Pos]: Null
+	x = p .x
+	y = p .y
+
+	validShapes = .List.of "|" "-" "F" "7" "L" "J" | .stream
+		| .filter (x -> .isValidShape x p grid)
+		| .toList
+	#out .print "Shapes: "
+	#out .println validShapes
+	.when (.eq (validShapes .size) 1) (-> grid .get y | .set x (validShapes .get 0))
+
+#grid
+#	| .forEach (x ->
+#		x .forEach (y -> out .print y)
+#		out .println "")
+mod fun isValidShape[shape: String, p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	x = p .x
+	y = p .y
+	isGoingDown = .goingDown (.Pos x (.subtract y 1)) grid
+	isNotGoingDown = .notGoingDown (.Pos x (.subtract y 1)) grid
+	isGoingUp = .goingUp (.Pos x (.add y 1)) grid
+	isNotGoingUp = .notGoingUp (.Pos x (.add y 1)) grid
+	isGoingLeft = .goingLeft (.Pos (.add x 1) y) grid
+	isNotGoingLeft = .notGoingLeft (.Pos (.add x 1) y) grid
+	isGoingRight = .goingRight (.Pos (.subtract x 1) y) grid
+	isNotGoingRight = .notGoingRight (.Pos (.subtract x 1) y) grid
+
+	#out .print "S: "
+	#out .print shape
+	#out .print " p="
+	#out .print x
+	#out .print "-"
+	#out .print y
+	#out .print " d="
+	#out .print isGoingDown
+	#out .print " u="
+	#out .print isGoingUp
+	#out .print " l="
+	#out .print isGoingLeft
+	#out .print " r="
+	#out .println isGoingRight
+
+	return .when (.eq shape "|") (-> isGoingDown | .and (-> isGoingUp) | .and (-> isNotGoingLeft) | .and (-> isNotGoingRight))
+		| .orWhen (.eq shape "-") (-> isGoingRight | .and (-> isGoingLeft) | .and (-> isNotGoingUp) | .and (-> isNotGoingDown))
+		| .orWhen (.eq shape "F") (-> isGoingLeft | .and (-> isGoingUp) | .and (-> isNotGoingRight) | .and (-> isNotGoingDown))
+		| .orWhen (.eq shape "7") (-> isGoingRight | .and (-> isGoingUp) | .and (-> isNotGoingLeft) | .and (-> isNotGoingDown))
+		| .orWhen (.eq shape "L") (-> isGoingLeft | .and (-> isGoingDown) | .and (-> isNotGoingRight) | .and (-> isNotGoingUp))
+		| .orWhen (.eq shape "J") (-> isGoingRight | .and (-> isGoingDown) | .and (-> isNotGoingLeft) | .and (-> isNotGoingUp))
+		| .orElseThrow
+
+fun goingDown[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "." | .or (-> .eq (grid .get (p .y) | .get (p .x)) "|") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "F") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "7"))
+
+fun notGoingDown[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "|" | .or (-> .eq (grid .get (p .y) | .get (p .x)) "F") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "7"))
+		| .not
+
+fun goingUp[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "." | .or (-> .eq (grid .get (p .y) | .get (p .x)) "|") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "L") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "J"))
+
+fun notGoingUp[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "|" | .or (-> .eq (grid .get (p .y) | .get (p .x)) "L") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "J"))
+		| .not
+
+fun goingLeft[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "." | .or (-> .eq (grid .get (p .y) | .get (p .x)) "-") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "7") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "J"))
+
+fun notGoingLeft[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "-" | .or (-> .eq (grid .get (p .y) | .get (p .x)) "7") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "J"))
+		| .not
+
+fun goingRight[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "." | .or (-> .eq (grid .get (p .y) | .get (p .x)) "-") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "F") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "L"))
+
+fun notGoingRight[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	return .inBounds p grid
+		| .and (-> .eq (grid .get (p .y) | .get (p .x)) "-" | .or (-> .eq (grid .get (p .y) | .get (p .x)) "F") | .or (-> .eq (grid .get (p .y) | .get (p .x)) "L"))
+		| .not
+
+fun inBounds[p: Pos, grid: List<java.util.List<java.lang.String>>]: Boolean
+	height = grid .size
+	width = grid .get 0 | .size
+	return .gte (p .x) 0
+		| .and (-> .lt (p .x) width)
+		| .and (-> .gte (p .y) 0)
+		| .and (-> .lt (p .y) height)
+
+mod fun calculatePrintTime[grid: List<java.util.List<java.lang.String>>]: BigInteger
+	return .IntStream.range 0 (grid .size)
+		| .boxed
+		| .flatMap (i -> .IntStream.range 0 (grid .get i | .size) | .mapToObj (j: int -> .printTimeForTrace (grid .get i | .get j) j i))
+		| .reduce 0 (a b -> a .add b)
+
+fun printTimeForTrace[trace: String, x: Integer, y: Integer]: BigInteger
+	traceTime = .when (.eq trace "|") (-> 2)
+		| .orWhen (.eq trace "-") (-> 3)
+		| .orWhen (.eq trace "F") (-> 5)
+		| .orWhen (.eq trace "7") (-> 7)
+		| .orWhen (.eq trace "L") (-> 11)
+		| .orWhen (.eq trace "J") (-> 13)
+		| .orElseGet (-> 0)
+	return traceTime .multiply (1 | .add (.toBigInteger y) | .add (.toBigInteger x | .multiply 1000))
