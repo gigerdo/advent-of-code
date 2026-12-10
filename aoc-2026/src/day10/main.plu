@@ -1,0 +1,129 @@
+imports:
+	common.and
+	common.eq
+	common.gte
+	common.lt
+	common.ne
+	common.not
+	common.toBigInteger
+	common.when
+	dev.giger.lang.common.Primitives
+	dev.giger.lang.common.Primitives.add
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayDeque
+	java.util.Arrays
+	java.util.HashSet
+	java.util.List
+	java.util.stream.IntStream
+	java.util.stream.Stream
+	util.read
+
+type Point:
+	x: Integer
+	y: Integer
+
+type PathStep:
+	pos: Point
+	direction: String
+
+fun main[]: Null
+	input = .read "./src/day10/input.txt" | .split "\n\n" | .Arrays.stream
+		| .map (b -> b .split "\n" | .Arrays.stream | .map (l -> l .split "" | .Arrays.asList) | .toList)
+		| .toList
+	paths = input .stream | .map (b -> .shortestPaths b) | .toList
+	#out .println paths
+
+	result = paths .stream
+		| .map (b ->
+			b .stream
+				| .map (p -> p .size | .toBigInteger | .subtract 1)
+				| .reduce BigInteger.ZERO (a b -> a .add b))
+		| .reduce 1 (a b -> a .multiply b)
+	out .print "Part1: "
+	out .println result
+
+fun shortestPaths[grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
+	starts = .findS grid
+
+	paths = starts | .stream | .map (s -> .pathToEnd grid s) | .toList
+
+	#paths .forEach (p -> out .println (p .stream | .map (x -> x .direction) | .toList))
+
+	return paths
+
+fun findS[grid: List<java.util.List<java.lang.String>>]: List<Point>
+	return .IntStream.range 0 (grid .size)
+		| .boxed
+		| .flatMap (i ->
+			.IntStream.range 0 (grid .get i | .size)
+				| .mapToObj (j: int -> .Point j i))
+		| .filter (p -> .eq "S" (grid .get (p .y) | .get (p .x)))
+		| .toList
+
+fun pathToEnd[grid: List<java.util.List<java.lang.String>>, start: Point]: List<PathStep>
+	queue = .ArrayDeque<List<PathStep>>
+	visited = .HashSet<Point>
+
+	queue .add (.List.of (.PathStep start ""))
+	visited .add start
+
+	return .Stream.iterate 0 (i -> i .add 1)
+		| .takeWhile (i -> .not (queue .isEmpty))
+		| .map (i ->
+			curr = queue .poll
+			.when (.not (.isGoal curr grid)) (->
+				.neighbors curr grid
+					| .forEach (n ->
+						nPos = n .getLast | .pos
+						.when (.not (visited .contains nPos)) (->
+							visited .add nPos
+							queue .add n
+							return ""))
+				return "")
+			return curr)
+		| .filter (curr -> .isGoal curr grid)
+		| .findFirst
+		| .get
+
+#out .println n
+fun isGoal[curr: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: Boolean
+	nPos = curr .getLast | .pos
+	return .eq "@" (grid .get (nPos .y) | .get (nPos .x))
+
+fun neighbors[path: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
+	pos = path .getLast | .pos
+
+	steps = .List.of
+		.PathStep (.Point (.subtract (pos .x) 1) (pos .y)) "L"
+		.PathStep (.Point (.add (pos .x) 1) (pos .y)) "R"
+		.PathStep (.Point (pos .x) (.subtract (pos .y) 1)) "U"
+		.PathStep (.Point (pos .x) (.add (pos .y) 1)) "D"
+	return steps | .stream
+		| .filter (x -> .validStep x grid)
+		| .map (x -> .Stream.concat (path .stream) (.Stream.of x) | .toList)
+		| .toList
+
+fun validStep[step: PathStep, grid: List<java.util.List<java.lang.String>>]: Boolean
+	x = step .pos | .x
+	y = step .pos | .y
+	height = grid .size
+	width = grid .get 0 | .size
+
+	return .gte x 0
+		| .and (-> .gte y 0)
+		| .and (-> .lt x width)
+		| .and (-> .lt y height)
+		| .and (-> .ne "#" (grid .get y | .get x))
+
+fun getLast[l: List<PathStep>]: PathStep
+	return l .get (.Primitives.subtract (l .size) 1)
+
+fun printBox[grid: List<java.util.List<java.lang.String>>]: Null
+	grid .forEach (row ->
+		row .forEach (c -> out .print c)
+		out .println "")

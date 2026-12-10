@@ -4,7 +4,7 @@ plugins {
 
 plusi {
 	sourceFolder = 'src'
-	mainModule = 'day09'
+	mainModule = 'day10'
 }
 
 repositories {
