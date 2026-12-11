@@ -1,0 +1,111 @@
+imports:
+	common.and
+	common.eq
+	common.gt
+	common.lt
+	common.lte
+	common.not
+	common.orWhen
+	common.when
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayList
+	java.util.Comparator
+	java.util.List
+	java.util.Optional
+	java.util.stream.Stream
+
+type Range:
+	start: BigInteger
+	end: BigInteger
+
+mod fun part02[instructions: List<Instruction>]: Null
+	acc = .List.of (.Range 2026 2026)
+	result2 = instructions .reversed | .stream
+		| .reduce acc (a b -> .accumulate a b) (a b -> a)
+	#out .println result2
+
+	rangeTotal = result2 .stream
+		| .map (r -> (r .end) .subtract (r .start) | .add 1)
+		| .reduce BigInteger.ZERO (a b -> a .add b)
+	out .print "Part2: "
+	out .println rangeTotal
+
+fun accumulate[acc: List<Range>, instruction: Instruction]: List<Range>
+	vals = acc .stream
+		| .flatMap (a -> .when (instruction .conditionOp | .isPresent) (-> .applyConditionedRange a instruction) | .orElseGet (-> .applyRange a instruction | .Stream.of))
+		| .distinct
+		| .toList
+
+	mergedVals = .mergeRanges vals
+	#out .print "accumulate: "
+	#out .print instruction
+	#out .print " ranges="
+	#out .print mergedVals
+	#out .print " size="
+	#out .println (mergedVals .size)
+	return mergedVals
+
+fun applyRange[acc: Range, instruction: Instruction]: Range
+	return .makeRange (.apply (acc .start) instruction) (.apply (acc .end) instruction)
+
+fun apply[acc: BigInteger, instruction: Instruction]: BigInteger
+	value = .when (.eq (instruction .a) "acc" | .and (-> instruction .operator | .eq "+")) (-> acc .subtract (instruction .b | .BigInteger))
+		| .orWhen (.eq (instruction .a) "acc" | .and (-> instruction .operator | .eq "-")) (-> acc .add (instruction .b | .BigInteger))
+		| .orWhen (.eq (instruction .b) "acc" | .and (-> instruction .operator | .eq "+")) (-> acc .subtract (instruction .a | .BigInteger))
+		| .orWhen (.eq (instruction .b) "acc" | .and (-> instruction .operator | .eq "-")) (-> (instruction .a | .BigInteger) .subtract acc)
+		| .orElseThrow
+	return value
+
+fun applyConditionedRange[acc: Range, instruction: Instruction]: Stream<Range>
+	op = instruction .conditionOp | .get
+	conditionVal = instruction .conditionValue | .get
+
+	start = acc .start
+	end = acc .end
+	startApplied = .apply start instruction
+	endApplied = .apply end instruction
+
+	appliedRange = .makeRange startApplied endApplied
+
+	accClipped = .clipN acc op conditionVal
+	appliedRangeClipped = .clip appliedRange op conditionVal
+
+	return .List.of accClipped appliedRangeClipped | .stream | .flatMap (o -> o .stream)
+
+fun makeRange[a: BigInteger, b: BigInteger]: Range
+	return .when (.lt a b) (-> .Range a b)
+		| .orElseGet (-> .Range b a)
+
+fun clip[r: Range, op: String, x: BigInteger]: Optional<Range>
+	return .when (.eq op "<") (-> .band r (r .start) (x .subtract 1))
+		| .orWhen (.eq op ">") (-> .band r (x .add 1) (r .end))
+		| .orElseThrow
+
+fun clipN[r: Range, op: String, x: BigInteger]: Optional<Range>
+	return .when (.eq op "<") (-> .band r x (r .end))
+		| .orWhen (.eq op ">") (-> .band r (r .start) x)
+		| .orElseThrow
+
+fun band[r: Range, lo: BigInteger, hi: BigInteger]: Optional<Range>
+	start = (r .start) .max lo
+	end = (r .end) .min hi
+	return .when (.lte start end) (-> .Optional.of (.Range start end))
+		| .orElseGet (-> .Optional.empty)
+
+fun mergeRanges[ranges: List<Range>]: List<Range>
+	out = .ArrayList<Range>
+	ranges .stream
+		| .sorted (.Comparator.comparing (r: Range -> r .start))
+		| .forEach (r -> .mergeInto out r)
+	return out
+
+fun mergeInto[out: ArrayList<Range>, r: Range]: Null
+	.when (out .isEmpty) (-> out .add r)
+	.when (.not (out .isEmpty)) (->
+		last = out .getLast
+		.when (.lte (r .start) (last .end | .add 1) | .and (-> .gt (r .end) (last .end))) (->
+			out .removeLast
+			out .add (.Range (last .start) (r .end)))
+		.when (.gt (r .start) (last .end | .add 1)) (-> out .add r))

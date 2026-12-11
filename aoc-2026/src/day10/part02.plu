@@ -1,33 +1,28 @@
 imports:
 	common.and
 	common.eq
+	common.gt
 	common.gte
 	common.lt
-	common.gt
 	common.ne
 	common.not
+	common.orWhen
 	common.toBigInteger
 	common.when
-	common.orWhen
 	dev.giger.lang.common.Primitives
 	dev.giger.lang.common.Primitives.add
 	dev.giger.lang.common.Primitives.subtract
 	java.lang.Boolean
-	java.lang.Integer
 	java.lang.String
 	java.lang.System.out
 	java.math.BigInteger
-	java.util.ArrayDeque
-	java.util.Arrays
 	java.util.ArrayList
-	java.util.HashSet
 	java.util.HashMap
 	java.util.List
+	java.util.Objects
+	java.util.PriorityQueue
 	java.util.stream.IntStream
 	java.util.stream.Stream
-	util.read
-	java.util.PriorityQueue
-	java.util.Objects
 
 type State:
 	pos: List<Point>
@@ -52,8 +47,7 @@ mod fun part02[input: List<List<List<String>>>, singlePaths: List<List<List<Path
 	out .print "Part2: "
 	out .println result
 
-
-fun shortestPaths[grid: List<java.util.List<java.lang.String>>, paths: List<List<PathStep>>]: List<List<Point>>
+fun shortestPaths[grid: List<List<String>>, paths: List<List<PathStep>>]: List<List<Point>>
 	.printBox grid
 
 	start = paths | .stream | .map (p -> p .get 0 | .pos) | .toList
@@ -104,7 +98,7 @@ fun step[current: State, goal: List<Point>, openSet: PriorityQueue<State>, gScor
 					.when (.lt tentativeGScore targetScore) (->
 						cameFrom .put neighbor current
 						gScore .put neighbor tentativeGScore
-						fScore = (tentativeGScore .add (.h neighbor goal))
+						fScore = tentativeGScore .add (.h neighbor goal)
 						openSet .add (.State neighbor fScore tentativeGScore)))
 			return Boolean.FALSE)
 

@@ -1,0 +1,64 @@
+imports:
+	common.and
+	common.eq
+	common.gt
+	common.lt
+	common.not
+	common.or
+	common.orWhen
+	common.when
+	java.lang.Boolean
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.Optional
+	java.util.regex.Pattern
+	util.readLines
+
+mod type Instruction:
+	a: String
+	b: String
+	operator: String
+	conditionOp: Optional<String>
+	conditionValue: Optional<BigInteger>
+
+fun main[]: Null
+	input = .readLines "./src/day11/input.txt"
+	instructions = input .stream | .map (b -> .parseLine b) | .toList
+	#instructions .forEach (x -> out .println x)
+	acc = 2026
+	result = instructions .stream
+		| .reduce acc (a b -> .accumulate a b) (a b -> a)
+	out .print "Part1: "
+	out .println result
+
+	.part02 instructions
+
+fun accumulate[acc: BigInteger, instruction: Instruction]: BigInteger
+	return .when (instruction .conditionOp | .isPresent | .not | .or (-> instruction .conditionOp | .isPresent | .and (-> .checkCondition acc instruction))) (-> .apply acc instruction)
+		| .orElseGet (-> acc)
+
+fun checkCondition[acc: BigInteger, instruction: Instruction]: Boolean
+	return .when (instruction .conditionOp | .get | .eq "<") (-> .lt acc (instruction .conditionValue | .get))
+		| .orWhen (instruction .conditionOp | .get | .eq ">") (-> .gt acc (instruction .conditionValue | .get))
+		| .orElseThrow
+
+fun apply[acc: BigInteger, instruction: Instruction]: BigInteger
+	left = .when (.eq (instruction .a) "acc") (-> acc) | .orElseGet (-> instruction .a | .BigInteger)
+	right = .when (.eq (instruction .b) "acc") (-> acc) | .orElseGet (-> instruction .b | .BigInteger)
+	return .when (instruction .operator | .eq "+") (-> left .add right)
+		| .orWhen (instruction .operator | .eq "-") (-> left .subtract right)
+		| .orElseThrow
+
+fun parseLine[line: String]: Instruction
+	pattern = .Pattern.compile "acc = (-?[\\w\\d]+) ([+-]) (-?[\\w\\d]+)( if acc ([<>]) (-?\\d+))?"
+	match = pattern .matcher line
+	return .when (match .matches) (->
+			instr = .Instruction
+				match .group 1
+				match .group 3
+				match .group 2
+				.Optional.ofNullable (match .group 5)
+				.Optional.ofNullable (match .group 6) | .map (x -> .BigInteger x)
+			return instr)
+		| .orElseThrow
