@@ -40,7 +40,7 @@ fun main[]: Null
 
 	result = paths .stream
 		| .map (b ->
-			b .stream
+			return b .stream
 				| .map (p ->
 					out .println (p .size)
 					return p .size | .toBigInteger | .subtract 1)
@@ -51,7 +51,7 @@ fun main[]: Null
 
 	.part02 input paths
 
-fun shortestPaths[grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
+fun shortestPaths[grid: List<List<String>>]: List<List<PathStep>>
 	starts = .findR grid
 
 	paths = starts | .stream | .map (s -> .pathToEnd grid s) | .toList
@@ -60,16 +60,16 @@ fun shortestPaths[grid: List<java.util.List<java.lang.String>>]: List<java.util.
 
 	return paths
 
-fun findR[grid: List<java.util.List<java.lang.String>>]: List<Point>
+fun findR[grid: List<List<String>>]: List<Point>
 	return .IntStream.range 0 (grid .size)
 		| .boxed
 		| .flatMap (i ->
-			.IntStream.range 0 (grid .get i | .size)
+			return .IntStream.range 0 (grid .get i | .size)
 				| .mapToObj (j: int -> .Point j i))
 		| .filter (p -> .eq "@" (grid .get (p .y) | .get (p .x)))
 		| .toList
 
-fun pathToEnd[grid: List<java.util.List<java.lang.String>>, start: Point]: List<PathStep>
+fun pathToEnd[grid: List<List<String>>, start: Point]: List<PathStep>
 	queue = .ArrayDeque<List<PathStep>>
 	visited = .HashSet<Point>
 
@@ -95,11 +95,11 @@ fun pathToEnd[grid: List<java.util.List<java.lang.String>>, start: Point]: List<
 		| .get
 
 #out .println n
-fun isGoal[curr: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: Boolean
+fun isGoal[curr: List<PathStep>, grid: List<List<String>>]: Boolean
 	nPos = curr .getLast | .pos
 	return .eq "S" (grid .get (nPos .y) | .get (nPos .x))
 
-fun neighbors[path: List<PathStep>, grid: List<java.util.List<java.lang.String>>]: List<java.util.List<PathStep>>
+fun neighbors[path: List<PathStep>, grid: List<List<String>>]: List<List<PathStep>>
 	pos = path .getLast | .pos
 
 	steps = .List.of
@@ -112,7 +112,7 @@ fun neighbors[path: List<PathStep>, grid: List<java.util.List<java.lang.String>>
 		| .map (x -> .Stream.concat (path .stream) (.Stream.of x) | .toList)
 		| .toList
 
-fun validStep[step: PathStep, grid: List<java.util.List<java.lang.String>>]: Boolean
+fun validStep[step: PathStep, grid: List<List<String>>]: Boolean
 	x = step .pos | .x
 	y = step .pos | .y
 	height = grid .size
@@ -127,7 +127,7 @@ fun validStep[step: PathStep, grid: List<java.util.List<java.lang.String>>]: Boo
 fun getLast[l: List<PathStep>]: PathStep
 	return l .get (.Primitives.subtract (l .size) 1)
 
-mod fun printBox[grid: List<java.util.List<java.lang.String>>]: Null
+mod fun printBox[grid: List<List<String>>]: Null
 	grid .forEach (row ->
 		row .forEach (c -> out .print c)
 		out .println "")

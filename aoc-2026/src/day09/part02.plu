@@ -22,7 +22,7 @@ imports:
 
 type Spot:
 	p: Pos
-	shapes: List<java.lang.String>
+	shapes: List<String>
 
 mod fun part02[]: Null
 	input = .readLines "./src/day09/input.txt" | .stream
@@ -38,11 +38,11 @@ mod fun part02[]: Null
 	out .print "Part2: "
 	out .println printTime
 
-fun complete[grid: List<java.util.List<java.lang.String>>, pts: BigInteger]: Boolean
+fun complete[grid: List<List<String>>, pts: BigInteger]: Boolean
 	firstOpen = .IntStream.range 0 (grid .size)
 		| .boxed
 		| .flatMap (i ->
-			.IntStream.range 0 (grid .get i | .size)
+			return .IntStream.range 0 (grid .get i | .size)
 				| .filter (j -> .eq (grid .get i | .get j) ".")
 				| .mapToObj (j: int -> .Pos j i))
 		| .findFirst
@@ -61,13 +61,13 @@ fun complete[grid: List<java.util.List<java.lang.String>>, pts: BigInteger]: Boo
 					return done)
 			return found)
 
-fun fixTracesSingle[grid: List<java.util.List<java.lang.String>>]: Null
+fun fixTracesSingle[grid: List<List<String>>]: Null
 	.Stream.iterate (.State grid Boolean.FALSE) (s -> .fixTraces s)
 		| .filter (s -> s .done)
 		| .findFirst
 		| .get
 
-fun loopLength[grid: List<java.util.List<java.lang.String>>, start: Pos]: Integer
+fun loopLength[grid: List<List<String>>, start: Pos]: Integer
 	visited = .HashSet<Pos>
 	open = .ArrayList<Boolean>
 	q = .ArrayDeque<Pos>
