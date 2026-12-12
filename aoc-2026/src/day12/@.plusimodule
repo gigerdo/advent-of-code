@@ -1,0 +1,5 @@
+module "day12"
+
+dependencies:
+	"dev.giger.lang:common:latest.integration"
+	"util"

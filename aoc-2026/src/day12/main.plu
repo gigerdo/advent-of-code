@@ -1,0 +1,286 @@
+imports:
+	common.Pair
+	common.and
+	common.eq
+	common.gt
+	common.gte
+	common.lt
+	common.ne
+	common.not
+	common.or
+	common.orWhen
+	common.toBigInteger
+	common.when
+	dev.giger.lang.common.Primitives.divide
+	dev.giger.lang.common.Primitives.subtract
+	java.lang.Boolean
+	java.lang.Integer
+	java.lang.String
+	java.lang.System.out
+	java.math.BigInteger
+	java.util.ArrayDeque
+	java.util.Arrays
+	java.util.Comparator
+	java.util.HashMap
+	java.util.HashSet
+	java.util.List
+	java.util.Map
+	java.util.PriorityQueue
+	java.util.stream.Collectors
+	java.util.stream.IntStream
+	java.util.stream.Stream
+	util.read
+
+type Room:
+	id: String
+	recursive: List<List<String>>
+	mundane: List<List<String>>
+	paths: List<Path>
+
+type Path:
+	start: Point
+	end: Point
+	length: BigInteger
+
+type Node:
+	localPos: Point
+	depth: Integer
+	connections: List<Path>
+
+type Point:
+	x: BigInteger
+	y: BigInteger
+
+fun main[]: Null
+	rooms = .read "./src/day12/input.txt" | .split "\n\n\n" | .Arrays.stream
+		| .map (room -> room .split "\n\n" | .Arrays.asList | .makeRoom)
+		| .toList
+	rooms .forEach (room ->
+		out .println (room .id)
+		room .paths | .forEach (p ->
+			out .print (p .start)
+			out .print " -> "
+			out .print (p .end)
+			out .print ": "
+			out .println (p .length)))
+
+	roomMap = rooms .stream | .collect (.Collectors.toMap (r -> r .id) (r -> r))
+	#out .println roomMap
+
+	cache = .HashMap<String, List<Path>>
+	paths = .findPathRecursive "T" roomMap 9 cache
+	out .print "Part1: "
+	out .println (paths .get 0 | .length | .subtract 1)
+
+	out .println paths
+
+fun makeRoom[in: List<String>]: Room
+	id = in .get 0 | .split "\"" | .Arrays.asList | .get 1
+	recursive = in .get 1 | .makeGrid
+	mundane = in .get 2 | .makeGrid
+
+	paths = .shortestPaths mundane | .stream | .map (p -> .Path (p .get 0) (p .getLast) (p .size | .toBigInteger)) | .toList
+
+	return .Room id recursive mundane paths
+
+fun findPathRecursive[roomId: String, roomMap: Map<String, Room>, depth: Integer, cache: Map<String, List<Path>>]: List<Path>
+	key = roomId .concat ":" | .concat (depth .toString)
+	return .when (cache .containsKey key) (-> cache .get key)
+		| .orWhen (.eq depth 0) (->
+			#out .println roomId
+			#out .println "-> mundane"
+			return roomMap .get roomId | .paths)
+		| .orElseGet (->
+			room = roomMap .get roomId
+			grid = room .recursive
+			subPaths = .IntStream.range 0 (grid .size)
+				| .mapToObj (i ->
+					return .IntStream.range 0 (grid .get 0 | .size)
+						| .mapToObj (j ->
+							nr = grid .get i | .get j
+							paths = .findPathRecursive nr roomMap (.subtract depth 1) cache
+							return .Node (.Point (.toBigInteger j) (.toBigInteger i)) depth paths)
+						| .toList)
+				| .toList
+			#out .println roomId
+			result = .shortestPaths2 subPaths
+			cache .put key result
+			return result)
+
+fun shortestPaths2[grid: List<List<Node>>]: List<Path>
+	height = grid .size
+	width = grid .get 0 | .size
+	mx = .divide width 2
+	my = .divide height 2
+
+	depth = grid .get 0 | .get 0 | .depth
+	dx = width | .toBigInteger | .pow depth
+	dy = height | .toBigInteger | .pow depth
+
+	totalHeight = dy .multiply (.toBigInteger height)
+	totalWidth = dx .multiply (.toBigInteger width)
+
+	scaledGrid = .IntStream.range 0 (grid .size)
+		| .mapToObj (i ->
+			return .IntStream.range 0 (grid .get 0 | .size)
+				| .mapToObj (j ->
+					nr = grid .get i | .get j
+					offset = .Point (.toBigInteger j | .multiply dx) (.toBigInteger i | .multiply dy)
+					paths = nr .connections | .stream
+						| .map (p ->
+							start = p .start
+							end = p .end
+							sOff = .seam start dx dy
+							eOff = .seam end dx dy
+							newStart = start | .addPoint offset | .addPoint sOff
+							newEnd = end | .addPoint offset | .addPoint eOff
+							extraLength = (.pointLength sOff) .add (.pointLength eOff)
+
+							return .Path newStart newEnd (p .length))
+						| .toList
+					return .Node (nr .localPos) (nr .depth) paths)
+				| .toList)
+		| .toList
+
+	paths = scaledGrid .stream
+		| .flatMap (row -> row .stream | .flatMap (n -> n .connections | .stream))
+		| .toList
+
+	borderPoints = paths .stream
+		| .flatMap (p -> .List.of (p .start) (p .end) | .stream)
+		| .filter (p -> .isBorder p totalWidth totalHeight)
+		| .distinct
+		| .toList
+
+	pathMap = paths .stream
+		| .flatMap (p ->
+			a = .Pair (p .start) p
+			b = .Pair (p .end) (.Path (p .end) (p .start) (p .length))
+			return .List.of a b | .stream)
+		| .collect (.Collectors.groupingBy (p -> p .first) (.Collectors.mapping (p -> p .second) (.Collectors.toList)))
+
+	result = borderPoints .stream
+		| .flatMap (p ->
+			#out .print "pt "
+			#out .println p
+			r = .shortestBorderPaths pathMap p borderPoints
+
+			#out .println r
+			return r .stream)
+		| .toList
+	#out .print "shortestpaths= "
+	#out .println result
+
+	return result
+
+fun shortestBorderPaths[pathMap: Map<Point, List<Path>>, start: Point, borderPoints: List<Point>]: List<Path>
+	dist = .HashMap<Point, BigInteger>
+	dist .put start 0
+	pq = .PriorityQueue<Pair<BigInteger, Point>> (.Comparator.comparing (e: Pair<BigInteger, Point> -> e .first))
+	pq .add (.Pair 0 start)
+	best = .HashMap<Point, BigInteger>
+
+	.Stream.iterate 0 (i -> i .add 1)
+		| .takeWhile (i -> .not (pq .isEmpty))
+		| .forEach (i ->
+			item = pq .poll
+			d = item .first
+			cur = item .second
+			#out .println item
+			.when (.gt d (dist .getOrDefault cur 999999999999999999) | .not) (->
+				pathMap .getOrDefault cur (.List.of) | .forEach (edge ->
+					nd = d .add (edge .length)
+					n = edge .end
+					.when (.lt nd (dist .getOrDefault n 999999999999999999)) (->
+						dist .put n nd
+						pq .add (.Pair nd n)
+						.when (.and (borderPoints .contains n) (-> .ne n start)) (-> best .put n nd)))))
+
+	return best .entrySet | .stream
+		| .map (e -> .Path start (e .getKey) (e .getValue))
+		| .toList
+
+fun isBorder[p: Point, width: BigInteger, height: BigInteger]: Boolean
+	return .eq (p .x) 0 | .or (.eq (p .y) 0) | .or (.eq (p .x) (width)) | .or (.eq (p .y) (height ))
+
+fun seam[p: Point, dx: BigInteger, dy: BigInteger]: Point
+	ox = .when (.eq (p .x) (dx .subtract 1)) (-> 1) | .orElse 0
+	oy = .when (.eq (p .y) (dy .subtract 1)) (-> 1) | .orElse 0
+	return .Point ox oy
+
+fun shortestPaths[grid: List<List<String>>]: List<List<Point>>
+	height = grid .size | .toBigInteger
+	width = grid .get 0 | .size | .toBigInteger
+	mx = width .divide 2
+	my = height .divide 2
+
+	left = .Point 0 my
+	top = .Point mx 0
+	right = .Point (width .subtract 1) my
+	bottom = .Point mx (height .subtract 1)
+
+	edgePairs = .List.of
+		.Pair left top
+		.Pair left right
+		.Pair left bottom
+		.Pair top right
+		.Pair top bottom
+		.Pair right bottom
+
+	shortestPaths = edgePairs .stream
+		| .map (p -> .shortestPath (p .first) (p .second) grid)
+		| .filter (p -> p .isEmpty | .not)
+		| .toList
+
+	return shortestPaths
+
+fun shortestPath[start: Point, goal: Point, grid: List<List<String>>]: List<Point>
+	queue = .ArrayDeque<List<Point>>
+	visited = .HashSet<Point>
+
+	queue .add (.List.of start)
+	visited .add start
+
+	return .Stream.iterate 0 (i -> i .add 1)
+		| .takeWhile (i -> .not (queue .isEmpty))
+		| .map (i ->
+			curr = queue .poll
+			currPos = curr .getLast
+			.when (.not (.eq currPos goal)) (->
+				.neighbors currPos grid
+					| .forEach (nPos ->
+						.when (.not (visited .contains nPos)) (->
+							newPath = .Stream.concat (curr .stream) (.Stream.of nPos) | .toList
+							visited .add nPos
+							queue .add newPath)))
+			return curr)
+		| .filter (curr -> .eq (curr .getLast) goal)
+		| .findFirst
+		| .orElseGet (-> .List.of<Point>)
+
+fun neighbors[pos: Point, grid: List<List<String>>]: List<Point>
+	return .List.of (.Point -1 0) (.Point 1 0) (.Point 0 -1) (.Point 0 1) | .stream
+		| .map (dx -> .addPoint pos dx)
+		| .filter (p -> .isValid p grid)
+		| .toList
+
+fun isValid[pos: Point, grid: List<List<String>>]: Boolean
+	height = grid .size
+	width = grid .get 0 | .size
+	x = pos .x
+	y = pos .y
+	return .gte x 0 | .and (-> .gte y 0) | .and (-> .lt x width) | .and (-> .lt y height) | .and (-> .ne "#" (grid .get (y .intValue) | .get (x .intValue)))
+
+fun makeGrid[in: String]: List<List<String>>
+	return in .split "\n" | .Arrays.stream
+		| .map (row -> row .split "" | .Arrays.asList)
+		| .toList
+
+fun addPoint[a: Point, b: Point]: Point
+	return .Point ((a .x) .add (b .x)) ((a .y) .add (b .y))
+
+fun pointLength[p: Point]: BigInteger
+	return p .x | .add (p .y)
+
+fun getLast[l: List<Point>]: Point
+	return l .get (.subtract (l .size) 1)
